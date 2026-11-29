@@ -6,7 +6,8 @@ using UnityEngine;
 public class PlayerAppearanceSettingsComponent : MonoBehaviour
 {
     private const string preferencePrefix = "TrustNoOne.Appearance."; //기존 색상 키와 새 장식 키의 공통 접두어
-    [SerializeField] private Color[] palette =
+    [SerializeField]
+    private Color[] palette =
     {
         new Color(0.16f, 0.52f, 0.90f), new Color(0.90f, 0.20f, 0.23f), new Color(0.18f, 0.70f, 0.36f),
         new Color(0.96f, 0.67f, 0.12f), new Color(0.62f, 0.30f, 0.86f), new Color(0.12f, 0.80f, 0.86f),
@@ -46,7 +47,7 @@ public class PlayerAppearanceSettingsComponent : MonoBehaviour
     private int loadItem(PlayerAppearanceSlot slot) //삭제되거나 잘못된 로컬 장식은 장착하지 않음
     {
         int id = PlayerPrefs.GetInt(preferencePrefix + slot); //슬롯의 기존 저장 ID
-        return isValid(slot, id) ? id : 0;
+        return isValid(slot, id) && PlayerLevelService.isUnlocked(id) ? id : 0; //수령하지 않은 레벨 보상은 장착하지 않음
     }
 
     private int validColor(int index) //잘못된 로컬 색상 값 보정
@@ -91,7 +92,7 @@ public class PlayerAppearanceSettingsComponent : MonoBehaviour
 
     internal void select(PlayerAppearanceSlot slot, int id) //유효한 한 슬롯만 미리보기에서 변경
     {
-        if (!isEditing || !isValid(slot, id) || draft.get(slot) == id) return;
+        if (!isEditing || !isValid(slot, id) || !PlayerLevelService.isUnlocked(id) || draft.get(slot) == id) return;
         draft.set(slot, id);
         changed?.Invoke();
     }

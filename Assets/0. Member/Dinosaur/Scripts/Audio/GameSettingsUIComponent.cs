@@ -74,7 +74,8 @@ public class GameSettingsUIComponent : MonoBehaviour
     private UnityAction<string>[] volumeInputActions; //숫자 입력 구독 해제에 사용할 함수
     private UnityAction[] decreaseActions; //감소 버튼 구독 해제에 사용할 함수
     private UnityAction[] increaseActions; //증가 버튼 구독 해제에 사용할 함수
-    internal bool blocksPlayerInput => isOpen || gameSettingsOpen || toggleFrame == Time.frameCount; //로컬 게임 입력 차단
+    private bool wasLevelPopupOpen; //레벨 보상 팝업이 닫힌 순간에 커서를 되돌리기 위한 이전 상태
+    internal bool blocksPlayerInput => isOpen || gameSettingsOpen || toggleFrame == Time.frameCount || LevelRewardPopupUI.IsOpen; //로컬 게임 입력 차단 (레벨 보상 팝업 포함)
 
     private void Awake() //버튼과 슬라이더 입력 연결
     {
@@ -164,6 +165,7 @@ public class GameSettingsUIComponent : MonoBehaviour
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
         if (TrustNoOne.Minimap.MinimapController.IsFullMapOpen || TrustNoOne.Minimap.MinimapController.EscapeConsumedThisFrame) return; //지도가 ESC 를 먼저 사용
         if (RoomListUI.IsOpen) return; //빠른 입장 방 목록이 ESC 를 먼저 사용
+        if (LevelRewardPopupUI.IsOpen) return; //레벨 보상 팝업이 ESC 를 먼저 사용
         if (applying) return;
         if (isOpen) close();
         else if (sceneName == "StandBy" && LobbyRoomUI.Instance != null && !LobbyRoomUI.Instance.hasAuxiliaryModal) showLobbySettings();
@@ -177,11 +179,14 @@ public class GameSettingsUIComponent : MonoBehaviour
             (sceneName == "Main" || sceneName == "Lobby" ||
              (sceneName == "StandBy" && LobbyRoomUI.Instance != null));
         if (openButton.gameObject.activeSelf != canShowButton) openButton.gameObject.SetActive(canShowButton);
-        if (isOpen || gameSettingsOpen)
+        bool levelPopupOpen = LevelRewardPopupUI.IsOpen; //레벨 보상 팝업이 열려 있는 동안 커서 해제
+        if (isOpen || gameSettingsOpen || levelPopupOpen)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
+        if (wasLevelPopupOpen && !levelPopupOpen && !isOpen && !gameSettingsOpen) restoreCursor(); //팝업을 닫으면 원래 커서 상태로
+        wasLevelPopupOpen = levelPopupOpen;
     }
 
     private bool isGameEnded() //유효한 결과 상태 확인

@@ -67,6 +67,7 @@ public class NetworkBootstrap : MonoBehaviour, INetworkRunnerCallbacks
     private bool sessionConnected; //실제 방 입장 여부
     private bool disconnected; //연결 종료 안내 중복 방지
     private bool returningToRoom; //대기실 복귀 중복 방지
+    private bool expAwarded; //이번 게임의 경험치 지급 중복 방지
     private bool _isMigrating; //방장 이탈로 호스트 마이그레이션 진행 중 (이 동안은 연결 종료 안내를 띄우지 않음)
     private SessionDisconnectUIComponent disconnectUI; //현재 연결 종료 안내창
     private GameResultFeedbackComponent resultFeedback; //씬 전환을 넘어 유지하는 본인 결과 화면
@@ -226,6 +227,7 @@ public class NetworkBootstrap : MonoBehaviour, INetworkRunnerCallbacks
         _maxPlayers = Mathf.Clamp(maxPlayers, RoomManager.AbsoluteMinPlayers, RoomManager.AbsoluteMaxPlayers);
         killerCount = 1;
         gameplayMap = string.Empty;
+        expAwarded = false;
         _isPrivate = isPrivate;
         try
         {
@@ -369,11 +371,19 @@ public class NetworkBootstrap : MonoBehaviour, INetworkRunnerCallbacks
     internal bool prepareGameResult(NetworkRunner source, PlayerRole role, PlayerResult result) //같은 세션의 본인 결과와 검은 화면 보관
     {
         if (source != _runner || _runner == null || !_runner.IsRunning || _leaving || disconnected) return false;
+        awardExperience(result); //본인 결과가 확정된 시점에 경험치 지급 (게임당 한 번)
         if (resultFeedback != null) return true;
         GameResultUI ui = FindFirstObjectByType<GameResultUI>(); //기존 게임 결과 표시 진입점
         resultFeedback = ui != null ? ui.prepareResult(source, role, result) : null;
         if (resultFeedback == null) Debug.LogError("[NetworkBootstrap] 종료 화면을 준비할 수 없습니다.");
         return resultFeedback != null;
+    }
+
+    private void awardExperience(PlayerResult result) //승리 150 / 패배 20 경험치를 게임당 한 번만 지급
+    {
+        if (expAwarded || (result != PlayerResult.Win && result != PlayerResult.Lose)) return;
+        expAwarded = true;
+        PlayerLevelService.addGameResult(result == PlayerResult.Win);
     }
 
     internal async void returnAfterGameEnd(GameEndSystem gameEnd) //확정 결과가 전달된 게임의 자동 대기실 복귀
@@ -640,6 +650,7 @@ public class NetworkBootstrap : MonoBehaviour, INetworkRunnerCallbacks
         if (runner != _runner || disconnected || _leaving)
             return;
         sessionConnected = true;
+        if (runner.SceneManager != null && isGameplayScene(runner.SceneManager.MainRunnerScene.name)) expAwarded = false; //새 게임 시작
         if (runner.IsServer && SceneManager.GetSceneByName(roomSceneName).isLoaded)
         {
             var room = RoomManager.Instance;
