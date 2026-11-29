@@ -24,6 +24,7 @@ using UnityEngine;
 /// [타이머 차이 한 줄 — 16c KB52] 그 아래: 판 시작(암전 기준)과 팀원 GameTimer 의 지난 초 차이 (회색, 어긋나면 주황) / 타이머: 시작 전 / 씬에 없음.
 /// [무중력 두 줄 — 17e ZG108] 사건 단계 · 남은 초 / 내 몸: 평소 · 무중력 이동 · 뒤집힘 · 떠오를 높이 · 공격 조준 높이. 씬에 무중력 관리자가 없으면 그리지 않는다.
 /// [가스 피폭 한 줄 — 18a GV17] 나: 없음 / k단계 · 남은 시간 · 피폭 횟수 + (호스트) 가스 속 연속 시간. 씬에 가스 피폭 관리자가 없으면 그리지 않는다.
+/// [목소리 들어 보기 한 줄 — 18b GV31] 혼자 들어 보기(F11 — GasVoiceMonitor)가 씬에 있을 때만: 꺼짐 (헤드폰) / 켜짐 · 헬륨 1.50배 · 마이크 이름.
 /// </summary>
 public class MissionDebugOverlay : MonoBehaviour
 {
@@ -118,6 +119,17 @@ public class MissionDebugOverlay : MonoBehaviour
             builder.AppendLine($"가스 피폭 (나): <color=#96E65A>{status.Stage}단계 · {ZeroGSchedule.FormatClock(GasExposureRules.Remaining(status.Stage, status.EndTime, gas.Now))} 남음 · 피폭 {status.Hits}회</color>{inGas}");
         else
             builder.AppendLine($"가스 피폭 (나): 없음{inGas}");
+
+        // 18b GV31: 혼자 들어 보기 (F11)
+        GasVoiceMonitor monitor = GasVoiceMonitor.Instance;
+
+        if (monitor == null)
+            return;
+
+        if (!monitor.IsOn)
+            builder.AppendLine("목소리 들어 보기 (F11): 꺼짐 — 헤드폰을 쓰고 켜기");
+        else
+            builder.AppendLine($"목소리 들어 보기 (F11): <color=#96E65A>켜짐</color> · {(monitor.TargetRatio != 1f ? $"헬륨 {monitor.TargetRatio:0.00}배" : "원래 목소리")} · 마이크 \"{monitor.Device}\"");
     }
 
     private static bool TryGetZeroG(out ZeroGEventManager zeroG)

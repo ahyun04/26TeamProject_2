@@ -31,6 +31,8 @@ namespace TrustNoOne.Gimmicks
     /// [이유] 접근법 A (사용자 결정) — 16a 암전 · 17b 무중력과 같은 "씬 관리자 + [Networked]" 틀. 혼자 씬 플레이어(팀원 프리팹)를 바꾸지 않고,
     ///  늦게 들어온 PC 도 같은 값을 받는다. 판정은 호스트 한 곳 — 손님 PC 마다 다르게 세지 않게.
     /// [근거] 기획서 2장 · 3장 · 6장, 18a 명세 GV2 · GV7 · GV8 · GV11 · GV14 ~ GV17
+    /// [18b 목소리] 헬륨 배수 · 전환 시간 칸을 둔다 — 보내는 쪽 부품(GasVoicePitchSender)과 혼자 들어 보기(GasVoiceMonitor)가 읽는다.
+    ///  씬 오브젝트 칸이라 모든 PC 가 같은 값 (18b 명세 GV21 · GV23)
     /// </summary>
     public class GasVoiceManager : NetworkBehaviour
     {
@@ -39,6 +41,12 @@ namespace TrustNoOne.Gimmicks
 
         // GV15: 플레이어 · 배관 목록을 다시 찾는 간격(초) — 위치 판정은 매 틱
         private const float RefreshSeconds = 1f;
+
+        /// <summary>18b GV20: 음높이 처리 창 (초) — 질문 1 소리 시안과 같은 값</summary>
+        public const float PitchWindowSeconds = 0.04f;
+
+        /// <summary>18b GV22: 관리자가 없을 때 쓰는 전환 시간 (초)</summary>
+        public const float DefaultGlideSeconds = 0.3f;
 
         /// <summary>씬의 관리자 (없으면 null) — 화면 · 테스트 패널 · 18b 목소리 부품이 찾는다</summary>
         public static GasVoiceManager Instance { get; private set; }
@@ -66,6 +74,13 @@ namespace TrustNoOne.Gimmicks
         [Tooltip("3단계(3회 이상) 변조 시간(초)")]
         [SerializeField] private float stage3Seconds = 90f;
 
+        [Header("목소리 변조 (기획서 3 · 5장 — 18b 질문 1 B)")]
+        [Tooltip("변조 중 음높이 배수 — 1.5 = +7 반음 (헬륨). 1 · 2 · 3단계 모두 같은 높이 (기획서 3장 표 효과 문장이 같음). 0.5 ~ 2.5 로 묶음")]
+        [SerializeField] private float heliumPitchRatio = 1.5f;
+
+        [Tooltip("변조가 시작 · 끝날 때 원래 ↔ 헬륨 목소리로 옮겨 가는 시간(초) — 뚝 끊기는 소리 방지 (Claude 제안)")]
+        [SerializeField] private float pitchGlideSeconds = DefaultGlideSeconds;
+
         /// <summary>변조 중인 사람만 (회복하면 지움) — 모든 PC 에 복제</summary>
         [Networked, Capacity(MaxPlayers)]
         public NetworkDictionary<PlayerRef, GasVoiceStatus> Statuses => default;
@@ -86,6 +101,12 @@ namespace TrustNoOne.Gimmicks
             Stage2Seconds = stage2Seconds,
             Stage3Seconds = stage3Seconds,
         };
+
+        /// <summary>18b GV21: 변조 중 음높이 배수 (칸 값 그대로 — 묶기는 VoicePitchShifter.TargetFor)</summary>
+        public float HeliumPitchRatio => heliumPitchRatio;
+
+        /// <summary>18b GV22: 전환 시간 (초)</summary>
+        public float PitchGlideSeconds => pitchGlideSeconds;
 
         /// <summary>지금 시각 (모든 PC 같은 흐름 — GV14)</summary>
         public float Now => (float)Runner.SimulationTime;
