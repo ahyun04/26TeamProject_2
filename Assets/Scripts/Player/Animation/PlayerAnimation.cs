@@ -11,12 +11,17 @@ public class PlayerAnimation : NetworkBehaviour
     [Header("애니메이션 설정")]
     [SerializeField] private float speedDampTime = 0.1f;
     [SerializeField] private AnimationClip attackClip; //공격 속도 계산에 사용하는 클립
+    [SerializeField] private AnimationClip thumbsUpClip; //현재 등록된 엄지척의 서버 실행 시간
 
     [Header("미션 상호작용 (14b)")]
     [SerializeField] private bool showMissionInFirstPerson = true; //버튼·밸브 동작을 본인 1인칭 팔에도 표시
 
     [Networked, OnChangedRender(nameof(playThumbsUp))]
     private int thumbsUpSequence { get; set; } //호스트가 승인한 제스처 횟수
+    [Networked] private TickTimer gestureTimer { get; set; } //호스트가 승인하고 복제하는 제스처 종료 시각
+
+    internal bool isGesturePlaying => Object != null && Object.IsValid && !gestureTimer.ExpiredOrNotRunning(Runner); //중복 요청과 실행 중 메뉴 열기 차단
+    internal bool canSelectGesture => Object != null && Object.IsValid && HasInputAuthority && canPlayThumbsUp() && !isGesturePlaying; //본인의 선택 가능 상태
 
     private PlayerHealth health; //플레이어 생존 상태
     private PlayerItemController items; //기존 네트워크 아이템 장착 상태
@@ -126,15 +131,26 @@ public class PlayerAnimation : NetworkBehaviour
                 Input.GetKeyDown(KeyCode.Escape))))
             return;
 
-        if (Input.GetKeyDown(KeyCode.Z))
-            RPC_RequestThumbsUp();
+        if (Input.GetKeyDown(KeyCode.Z) && canSelectGesture)
+            GameAudio.showGestureWheel(this);
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    private void RPC_RequestThumbsUp() //본인 제스처 요청을 호스트가 확인
+    private void RPC_RequestGesture(int gestureId) //호스트에서 등록된 ID와 생존 상태 및 중복 요청 검증
     {
-        if (!HasStateAuthority || !canPlayThumbsUp()) return;
+        if (!HasStateAuthority || gestureId != 1 || !canPlayThumbsUp() || isGesturePlaying) return;
+        gestureTimer = TickTimer.CreateFromSeconds(Runner, thumbsUpClip != null ? Mathf.Max(0.1f, thumbsUpClip.length) : 2f);
         thumbsUpSequence++;
+    }
+
+    internal void requestGesture(int gestureId) //선택창이 확정한 제스처를 기존 플레이어 RPC로 전달
+    {
+        if (canSelectGesture && gestureId == 1) RPC_RequestGesture(gestureId);
+    }
+
+    public override void FixedUpdateNetwork() //사망·스턴·시작·종료 때 남아 있는 실행 상태 정리
+    {
+        if (HasStateAuthority && !gestureTimer.ExpiredOrNotRunning(Runner) && !canPlayThumbsUp()) gestureTimer = TickTimer.None;
     }
 
     private bool canPlayThumbsUp() //사망·탈출·결과·씬 전환 중 제스처 차단

@@ -10,6 +10,10 @@ public class GameSettingsUIComponent : MonoBehaviour
 {
     [SerializeField] private GameObject panel; //설정창 패널
     [SerializeField] private GameObject settingsWindow; //기본 설정 탭과 공용 버튼 영역
+    [SerializeField] private Button quitGameButton; //게임 종료 확인창 열기
+    [SerializeField] private GameObject quitConfirmation; //실제 종료 전 확인 화면
+    [SerializeField] private Button confirmQuitButton; //게임 종료 확정
+    [SerializeField] private Button cancelQuitButton; //게임 종료 취소
     [SerializeField] private Button openButton; //메뉴의 설정 버튼
     [SerializeField] private Button closeButton; //설정창 닫기 버튼
     [SerializeField] private Slider masterSlider; //전체 음량 조절
@@ -25,7 +29,6 @@ public class GameSettingsUIComponent : MonoBehaviour
     [SerializeField] private TMP_Text voiceModeHintText; //선택한 송신 방식의 사용법
     [SerializeField] private Button soundTabButton; //사운드 탭 선택
     [SerializeField] private Button controlsTabButton; //조작키 탭 선택
-    [SerializeField] private Sprite selectedTabSprite; //선택한 아이콘 탭의 진한 배경
     [SerializeField] private Sprite neutralTabSprite; //선택하지 않은 아이콘 탭의 배경
     [SerializeField] private GameObject soundPage; //음량과 송신 방식 페이지
     [SerializeField] private GameObject controlsPage; //현재 조작키 안내 페이지
@@ -65,6 +68,7 @@ public class GameSettingsUIComponent : MonoBehaviour
     private bool rulesSelected; //현재 규칙 탭 선택 여부
     private bool lobbySelected; //현재 로비 탭 선택 여부
     private bool applying; //방 설정 또는 외형의 서버 응답 대기 여부
+    private bool keepOpenAfterApply; //커스터마이징 적용 뒤 창 유지
     private bool auxiliaryModal; //기존 초대·나가기 창에서 돌아올 상태
     private bool gameSettingsOpen; //게임 설정 팝업의 열림 상태
     private bool gameSettingsApplying; //게임 설정 서버 응답 대기 상태
@@ -82,6 +86,10 @@ public class GameSettingsUIComponent : MonoBehaviour
         panel.SetActive(false);
         gameSettingsPanel?.SetActive(false);
         gameSettingsHint?.SetActive(false);
+        quitConfirmation?.SetActive(false);
+        quitGameButton?.onClick.AddListener(showQuitConfirmation);
+        confirmQuitButton?.onClick.AddListener(quitGame);
+        cancelQuitButton?.onClick.AddListener(cancelQuit);
         gameSettingsApplyButton?.onClick.AddListener(applyGameSettings);
         gameSettingsCancelButton?.onClick.AddListener(closeGameSettings);
         gameSettingsCloseButton?.onClick.AddListener(closeGameSettings);
@@ -102,7 +110,7 @@ public class GameSettingsUIComponent : MonoBehaviour
         cancelButton?.onClick.AddListener(close);
         defaultsButton?.onClick.AddListener(restoreDefaults);
         customizationUI = customizationPage != null ? customizationPage.GetComponent<PlayerCustomizationUIComponent>() : null;
-        customizationUI?.bindActions(apply, close, restoreDefaults);
+        customizationUI?.bindClose(close);
         connectVolumeInputs();
         refreshTab();
     }
@@ -151,6 +159,11 @@ public class GameSettingsUIComponent : MonoBehaviour
             if (gameSettingsStation == null || !gameSettingsStation.canUse || Input.GetKeyDown(KeyCode.Escape)) closeGameSettings();
             return;
         }
+        if (quitConfirmation != null && quitConfirmation.activeSelf)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) cancelQuit();
+            return;
+        }
         if (auxiliaryModal)
         {
             if (Input.GetKeyDown(KeyCode.Escape)) LobbyRoomUI.Instance?.closeAuxiliaryModal();
@@ -163,6 +176,7 @@ public class GameSettingsUIComponent : MonoBehaviour
             return;
         }
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        if (PlayerGestureWheelUIComponent.escapeConsumedThisFrame) return;
         if (TrustNoOne.Minimap.MinimapController.IsFullMapOpen || TrustNoOne.Minimap.MinimapController.EscapeConsumedThisFrame) return; //지도가 ESC 를 먼저 사용
         if (RoomListUI.IsOpen) return; //빠른 입장 방 목록이 ESC 를 먼저 사용
         if (LevelRewardPopupUI.IsOpen) return; //레벨 보상 팝업이 ESC 를 먼저 사용
@@ -224,6 +238,7 @@ public class GameSettingsUIComponent : MonoBehaviour
     private void apply() //입력 중인 숫자도 반영한 뒤 설정 저장
     {
         if (!isOpen || applying) return;
+        keepOpenAfterApply = customizationSelected;
         finishVolumeInput();
         lobbyUI?.finishInput();
         if (lobbyUI != null && lobbyUI.hasPendingChange)
@@ -310,7 +325,15 @@ public class GameSettingsUIComponent : MonoBehaviour
         if (!isOpen || !applying) return;
         applying = false;
         refreshApplyState();
-        if (accepted && owner.applySettings()) finishClose();
+        if (accepted && owner.applySettings())
+        {
+            if (!keepOpenAfterApply) finishClose();
+            else
+            {
+                owner.beginSettingsEditing();
+                setSaveHint("커스터마이징을 적용했습니다.");
+            }
+        }
         else setSaveHint(accepted ? "음량 설정을 저장하지 못했습니다. 다시 적용해 주세요." : reason);
     }
 
@@ -331,6 +354,7 @@ public class GameSettingsUIComponent : MonoBehaviour
         isOpen = false;
         applying = false;
         auxiliaryModal = false;
+        quitConfirmation?.SetActive(false);
         PlayerAppearance.cancelCustomization();
         lobbyUI?.endEditing();
         refreshApplyState();
@@ -344,7 +368,7 @@ public class GameSettingsUIComponent : MonoBehaviour
     {
         bool showCursor = isOpen || gameSettingsOpen || PlayerCameraController.LocalListenerTransform == null ||
             SessionDisconnectUIComponent.IsOpen || isGameEnded() ||
-            (LobbyRoomUI.Instance != null && LobbyRoomUI.Instance.BlocksPlayerInput);
+            (LobbyRoomUI.Instance != null && (LobbyRoomUI.Instance.IsRoomMenuOpen || LobbyRoomUI.Instance.hasAuxiliaryModal));
         Cursor.lockState = showCursor ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = showCursor;
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
@@ -516,7 +540,8 @@ public class GameSettingsUIComponent : MonoBehaviour
         if (defaultsButton != null) defaultsButton.interactable = !applying;
         if (closeButton != null) closeButton.interactable = !applying;
         if (cancelButton != null) cancelButton.interactable = !applying;
-        customizationUI?.setActionsInteractable(!applying);
+        if (quitGameButton != null) quitGameButton.interactable = !applying;
+        customizationUI?.setCloseInteractable(!applying);
     }
 
     private void setSaveHint(string message) //열린 화면에 적용 진행 상태와 실패 사유 표시
@@ -536,18 +561,51 @@ public class GameSettingsUIComponent : MonoBehaviour
         }
         if (soundPage != null) soundPage.SetActive(!rulesSelected && !lobbySelected && !customizationSelected && soundSelected);
         if (controlsPage != null) controlsPage.SetActive(!rulesSelected && !lobbySelected && !customizationSelected && !soundSelected);
-        if (settingsWindow != null) settingsWindow.SetActive(!customizationSelected);
+        if (settingsWindow != null) settingsWindow.SetActive(true);
+        if (saveHintText != null) saveHintText.gameObject.SetActive(!customizationSelected);
         customizationUI?.setActionMessage(string.Empty);
         if (customizationPage != null) customizationPage.SetActive(customizationSelected);
         if (lobbyPage != null) lobbyPage.SetActive(lobbySelected);
         if (rulesPage != null) rulesPage.SetActive(rulesSelected);
         if (saveHintText != null) saveHintText.text = lobbySelected ? "적용을 누르면 방 최대 인원이 변경됩니다." : "적용을 누르면 변경 사항이 저장됩니다.";
-        if (selectedTabSprite == null || neutralTabSprite == null) return;
-        if (soundTabButton != null) soundTabButton.image.sprite = !rulesSelected && !lobbySelected && !customizationSelected && soundSelected ? selectedTabSprite : neutralTabSprite;
-        if (controlsTabButton != null) controlsTabButton.image.sprite = !rulesSelected && !lobbySelected && !customizationSelected && !soundSelected ? selectedTabSprite : neutralTabSprite;
-        if (customizationTabButton != null) customizationTabButton.image.sprite = customizationSelected ? selectedTabSprite : neutralTabSprite;
-        if (rulesTabButton != null) rulesTabButton.image.sprite = rulesSelected ? selectedTabSprite : neutralTabSprite;
-        if (lobbyTabButton != null) lobbyTabButton.image.sprite = lobbySelected ? selectedTabSprite : neutralTabSprite;
+        setTabSelected(soundTabButton, !rulesSelected && !lobbySelected && !customizationSelected && soundSelected);
+        setTabSelected(controlsTabButton, !rulesSelected && !lobbySelected && !customizationSelected && !soundSelected);
+        setTabSelected(customizationTabButton, customizationSelected);
+        setTabSelected(rulesTabButton, rulesSelected);
+        setTabSelected(lobbyTabButton, lobbySelected);
+    }
+
+    private void setTabSelected(Button button, bool selected) //선택 탭은 단색 배경과 한 겹 테두리로 표시
+    {
+        if (button == null || button.image == null) return;
+        button.image.sprite = selected ? null : neutralTabSprite;
+        button.image.color = selected ? new Color(0.055f, 0.12f, 0.18f) : Color.white;
+        if (button.TryGetComponent(out Outline outline)) outline.enabled = selected;
+    }
+
+    private void showQuitConfirmation() //방 나가기와 별도로 게임 종료 의사 확인
+    {
+        if (!isOpen || applying || quitConfirmation == null) return;
+        quitConfirmation.SetActive(true);
+        quitConfirmation.transform.SetAsLastSibling();
+        restoreCursor();
+    }
+
+    private void cancelQuit() //확인창만 닫고 편집 내용 유지
+    {
+        quitConfirmation?.SetActive(false);
+        toggleFrame = Time.frameCount;
+        restoreCursor();
+    }
+
+    private void quitGame() //확인 버튼을 누른 경우에만 게임 종료
+    {
+        if (!isOpen || quitConfirmation == null || !quitConfirmation.activeSelf) return;
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     private void selectVoiceActivation() //자동 음성 감지 방식 선택
@@ -590,6 +648,9 @@ public class GameSettingsUIComponent : MonoBehaviour
 
     private void OnDestroy() //UI 입력 구독 정리
     {
+        quitGameButton?.onClick.RemoveListener(showQuitConfirmation);
+        confirmQuitButton?.onClick.RemoveListener(quitGame);
+        cancelQuitButton?.onClick.RemoveListener(cancelQuit);
         rulesUI?.endEditing();
         gameSettingsApplyButton?.onClick.RemoveListener(applyGameSettings);
         gameSettingsCancelButton?.onClick.RemoveListener(closeGameSettings);

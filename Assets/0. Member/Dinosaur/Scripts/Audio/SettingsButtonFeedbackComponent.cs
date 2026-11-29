@@ -23,13 +23,21 @@ public class SettingsButtonFeedbackComponent : MonoBehaviour, IPointerEnterHandl
         button = GetComponent<Button>();
         buttonRect = (RectTransform)transform;
         originalScale = buttonRect.localScale;
-        if (hoverName != null) hoverName.SetActive(false);
+        if (hoverName != null)
+        {
+            refreshHoverSorting();
+            hoverName.SetActive(false);
+        }
     }
 
     public void OnPointerEnter(PointerEventData eventData) //탭 이름 표시와 일반 버튼 확대
     {
         pointerInside = true;
-        if (hoverName != null) hoverName.SetActive(true);
+        if (hoverName != null)
+        {
+            hoverName.SetActive(true);
+            refreshHoverSorting();
+        }
         if (hoverScale > 1f && scaleRoutine == null) scaleRoutine = StartCoroutine(animateScale());
     }
 
@@ -37,6 +45,16 @@ public class SettingsButtonFeedbackComponent : MonoBehaviour, IPointerEnterHandl
     {
         pointerInside = false;
         if (hoverName != null) hoverName.SetActive(false);
+    }
+
+    private void refreshHoverSorting() //활성화 후에도 내용 패널 위에 탭 이름 표시
+    {
+        Canvas tooltip = hoverName.GetComponent<Canvas>(); //이름 영역의 별도 Canvas
+        Canvas parentCanvas = GetComponentInParent<Canvas>(); //현재 설정창의 실제 정렬 기준
+        if (tooltip == null || parentCanvas == null) return;
+        tooltip.overrideSorting = true;
+        tooltip.sortingLayerID = parentCanvas.sortingLayerID;
+        tooltip.sortingOrder = parentCanvas.sortingOrder + 1;
     }
 
     private IEnumerator animateScale() //호버 중 비활성화도 반영하는 크기 연출

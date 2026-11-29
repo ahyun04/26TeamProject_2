@@ -7,13 +7,19 @@ public class GameAudio : MonoBehaviour
     [SerializeField] private GameAudioComponent audioComponent; //공용 사운드 재생 담당
     [SerializeField] private GameSettingsUIComponent settingsUI; //설정창 담당
     [SerializeField] private LobbyControlGuideUIComponent controlGuide; //대기실 조작키 안내
+    [SerializeField] private PlayerGestureWheelUIComponent gestureWheel; //기획서의 원형 제스처 선택 화면
 
     private static GameAudio instance; //클라이언트 하나의 사운드 진입점
-    internal static bool blocksPlayerInput => blocksMenuInput; //메뉴와 종료 화면의 로컬 입력 차단
+    internal static bool blocksPlayerInput => blocksMenuInput || PlayerGestureWheelUIComponent.blocksPlayerInput; //메뉴와 제스처 선택 중 게임 입력 차단
     internal static bool blocksMenuInput => GameResultFeedbackComponent.blocksPlayerInput ||
         (instance != null && instance.settingsUI.blocksPlayerInput) || TrustNoOne.Minimap.MinimapController.IsFullMapOpen; //설정창과 지도 및 종료 화면 입력 차단
     internal static bool isLobbySettingsOpen => instance != null && instance.settingsUI.isLobbyOpen; //통합 방 화면 열림 상태
     internal static bool hasPendingRuleSettings => instance != null && instance.settingsUI.hasPendingRules; //살인마 수 편집 중 시작 버튼 차단
+
+    internal static void showGestureWheel(PlayerAnimation player) //플레이어의 제스처 선택 진입점
+    {
+        if (instance != null) instance.gestureWheel?.open(player);
+    }
 
     internal static bool showLobbySettings() //기존 방 메뉴의 통합 설정창 호출
     {
@@ -72,6 +78,7 @@ public class GameAudio : MonoBehaviour
     private void handleSceneLoaded(Scene scene, LoadSceneMode mode) //씬별 재생과 설정창 상태 전달
     {
         if (scene.name != "Main" && scene.name != "Lobby" && scene.name != "StandBy" && !NetworkBootstrap.isGameplayScene(scene.name)) return;
+        gestureWheel?.close();
         audioComponent.changeScene(scene.name);
         settingsUI.changeScene(scene.name);
         controlGuide?.changeScene(scene.name);

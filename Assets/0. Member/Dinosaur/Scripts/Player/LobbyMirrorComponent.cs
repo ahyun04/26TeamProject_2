@@ -5,7 +5,6 @@ using UnityEngine;
 public class LobbyMirrorComponent : MonoBehaviour
 {
     [SerializeField] private Renderer surface; //거울 영상을 표시할 면
-    [SerializeField, Min(1f)] private float visibleDistance = 7f; //가까운 곳에서 볼 때만 반사 영상 갱신
     [SerializeField, Min(64)] private int textureHeight = 384; //반사 영상의 세로 해상도
     [SerializeField, Range(1f, 60f)] private float framesPerSecond = 30f; //반사 영상 갱신 상한
 
@@ -17,14 +16,13 @@ public class LobbyMirrorComponent : MonoBehaviour
     private Camera reflectionCamera; //이 PC의 로컬 플레이어만 위한 반사 카메라
     private RenderTexture reflectionTexture; //씬 종료 때 해제할 반사 영상
     private MaterialPropertyBlock properties; //공유 재질을 유지한 채 현재 영상만 연결
-    private float nextRenderTime; //가시 거리 안에서 다음으로 렌더할 시점
+    private float nextRenderTime; // Next update while visible.
 
     private void LateUpdate() //로컬 카메라의 이동 및 시점 회전 이후 거울 갱신
     {
         Transform listener = PlayerCameraController.LocalListenerTransform;
         if (surface == null || listener == null || !listener.TryGetComponent(out Camera source) ||
             !source.isActiveAndEnabled || Vector3.Dot(listener.position - transform.position, transform.forward) <= 0.05f ||
-            (listener.position - transform.position).sqrMagnitude > visibleDistance * visibleDistance ||
             Time.unscaledTime < nextRenderTime)
             return;
 
