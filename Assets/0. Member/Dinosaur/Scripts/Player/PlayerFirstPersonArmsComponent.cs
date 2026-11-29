@@ -13,6 +13,12 @@ public class PlayerFirstPersonArmsComponent : MonoBehaviour
     private readonly List<(Transform bone, Vector3 position, Quaternion rotation)> groundedTorso = new(); //점프 중 유지할 몸통 자세
     private Animator animator; //들기 레이어와 점프 재생 상태 확인
     private int holdLayer; //기존 한손·양손 들기 레이어
+    private bool pointingPresentation;
+    private Transform pointingArm;
+    private Transform otherArm;
+    private Transform pointingHand;
+    private Vector3 pointingHandRestScale;
+
     private bool holdingItem; //미션과 제스처를 제외한 도구 표시
     private SkinnedMeshRenderer sourceRenderer; //본인 캐릭터의 색상 복사 원본
     private PlayerHealth health; //사망과 탈출 시 표시 해제
@@ -40,6 +46,13 @@ public class PlayerFirstPersonArmsComponent : MonoBehaviour
             if (source == null) continue;
             sourceBones.Add(source);
             viewBones.Add(bone);
+            if (bone.name == "Arm.Up.R") pointingArm = bone;
+            else if (bone.name == "Arm.Up.L") otherArm = bone;
+            else if (bone.name == "Hand.R")
+            {
+                pointingHand = bone;
+                pointingHandRestScale = bone.localScale;
+            }
             if (spine != null && (bone == spine || spine.IsChildOf(bone)))
                 groundedTorso.Add((bone, bone.localPosition, bone.localRotation));
         }
@@ -61,6 +74,14 @@ public class PlayerFirstPersonArmsComponent : MonoBehaviour
             path = bone.name + "/" + path;
         }
         return path;
+    }
+
+    internal void setPointingPresentation(bool active)
+    {
+        if (pointingPresentation == active) return;
+        pointingPresentation = active;
+        if (pointingHand != null)
+            pointingHand.localScale = active ? pointingHandRestScale * 1.10f : pointingHandRestScale;
     }
 
     internal void showItem(GameObject item) //팔 표시와 기존 도구 손 추적 연결
@@ -103,6 +124,16 @@ public class PlayerFirstPersonArmsComponent : MonoBehaviour
             if (sourceBones[index] == null || viewBones[index] == null) continue;
             viewBones[index].SetLocalPositionAndRotation(sourceBones[index].localPosition, sourceBones[index].localRotation);
         }
+        if (pointingPresentation)
+        {
+            Transform cameraRig = transform.parent;
+            if (cameraRig != null)
+            {
+                // Shift only the rendered right arm; keep both sleeve openings below the view.
+                offsetArm(pointingArm, cameraRig.TransformVector(new Vector3(0.095f, -0.09f, 0f)));
+                offsetArm(otherArm, cameraRig.TransformVector(Vector3.down * 0.105f));
+            }
+        }
         stabilizeHeldTorso();
         if (sourceRenderer == null || properties == null) return;
         for (int index = 0; index < materialCount; index++)
@@ -110,6 +141,12 @@ public class PlayerFirstPersonArmsComponent : MonoBehaviour
             sourceRenderer.GetPropertyBlock(properties, index);
             armsRenderer.SetPropertyBlock(properties, index);
         }
+    }
+
+    private static void offsetArm(Transform arm, Vector3 worldOffset)
+    {
+        if (arm != null && arm.parent != null)
+            arm.localPosition += arm.parent.InverseTransformVector(worldOffset);
     }
 
     private void stabilizeHeldTorso() //뛰는 동작에서 몸통이 1인칭 소매를 카메라 앞으로 밀어 올리지 않도록 보정

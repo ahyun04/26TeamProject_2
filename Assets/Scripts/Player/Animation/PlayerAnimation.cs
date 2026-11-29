@@ -11,17 +11,20 @@ public class PlayerAnimation : NetworkBehaviour
     [Header("애니메이션 설정")]
     [SerializeField] private float speedDampTime = 0.1f;
     [SerializeField] private AnimationClip attackClip; //공격 속도 계산에 사용하는 클립
-    [SerializeField] private AnimationClip thumbsUpClip; //현재 등록된 엄지척의 서버 실행 시간
+    [SerializeField] private AnimationClip thumbsUpClip;
+    [SerializeField] private AnimationClip pointingClip;
+    [SerializeField] private AnimationClip thinkingClip;
 
     [Header("미션 상호작용 (14b)")]
     [SerializeField] private bool showMissionInFirstPerson = true; //버튼·밸브 동작을 본인 1인칭 팔에도 표시
 
-    [Networked, OnChangedRender(nameof(playThumbsUp))]
-    private int thumbsUpSequence { get; set; } //호스트가 승인한 제스처 횟수
+    [Networked] private int approvedGestureId { get; set; }
+    [Networked, OnChangedRender(nameof(playApprovedGesture))]
+    private int gestureSequence { get; set; } //호스트가 승인한 제스처 횟수
     [Networked] private TickTimer gestureTimer { get; set; } //호스트가 승인하고 복제하는 제스처 종료 시각
 
     internal bool isGesturePlaying => Object != null && Object.IsValid && !gestureTimer.ExpiredOrNotRunning(Runner); //중복 요청과 실행 중 메뉴 열기 차단
-    internal bool canSelectGesture => Object != null && Object.IsValid && HasInputAuthority && canPlayThumbsUp() && !isGesturePlaying; //본인의 선택 가능 상태
+    internal bool canSelectGesture => Object != null && Object.IsValid && HasInputAuthority && canPlayGesture() && !isGesturePlaying; //본인의 선택 가능 상태
 
     private PlayerHealth health; //플레이어 생존 상태
     private PlayerItemController items; //기존 네트워크 아이템 장착 상태
@@ -79,6 +82,17 @@ public class PlayerAnimation : NetworkBehaviour
     private static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
 
     private static readonly int IsThumbsUp = Animator.StringToHash("IsThumbsUp");
+    internal static readonly int PointingState = Animator.StringToHash("GesturePointing");
+    internal static readonly int ThinkingState = Animator.StringToHash("GestureThinking");
+    internal const int ThumbsUpGesture = 1, PointingGesture = 2, ThinkingGesture = 3;
+
+    private AnimationClip gestureClip(int id) => id switch
+    {
+        ThumbsUpGesture => thumbsUpClip,
+        PointingGesture => pointingClip,
+        ThinkingGesture => thinkingClip,
+        _ => null
+    };
 
     private void Awake()
     {
@@ -125,7 +139,7 @@ public class PlayerAnimation : NetworkBehaviour
 
     private void Update()
     {
-        if (Object == null || !Object.IsValid || !HasInputAuthority || !canPlayThumbsUp() ||
+        if (Object == null || !Object.IsValid || !HasInputAuthority || !canPlayGesture() ||
             Cursor.lockState != CursorLockMode.Locked || SessionDisconnectUIComponent.IsOpen || GameAudio.blocksPlayerInput ||
             (LobbyRoomUI.Instance != null && (LobbyRoomUI.Instance.BlocksPlayerInput ||
                 Input.GetKeyDown(KeyCode.Escape))))
@@ -138,22 +152,25 @@ public class PlayerAnimation : NetworkBehaviour
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
     private void RPC_RequestGesture(int gestureId) //호스트에서 등록된 ID와 생존 상태 및 중복 요청 검증
     {
-        if (!HasStateAuthority || gestureId != 1 || !canPlayThumbsUp() || isGesturePlaying) return;
-        gestureTimer = TickTimer.CreateFromSeconds(Runner, thumbsUpClip != null ? Mathf.Max(0.1f, thumbsUpClip.length) : 2f);
-        thumbsUpSequence++;
+        if (!HasStateAuthority || !canPlayGesture() || isGesturePlaying) return;
+        AnimationClip clip = gestureClip(gestureId);
+        if (clip == null) return;
+        approvedGestureId = gestureId;
+        gestureTimer = TickTimer.CreateFromSeconds(Runner, Mathf.Max(0.1f, clip.length));
+        gestureSequence++;
     }
 
     internal void requestGesture(int gestureId) //선택창이 확정한 제스처를 기존 플레이어 RPC로 전달
     {
-        if (canSelectGesture && gestureId == 1) RPC_RequestGesture(gestureId);
+        if (canSelectGesture && gestureClip(gestureId) != null) RPC_RequestGesture(gestureId);
     }
 
     public override void FixedUpdateNetwork() //사망·스턴·시작·종료 때 남아 있는 실행 상태 정리
     {
-        if (HasStateAuthority && !gestureTimer.ExpiredOrNotRunning(Runner) && !canPlayThumbsUp()) gestureTimer = TickTimer.None;
+        if (HasStateAuthority && !gestureTimer.ExpiredOrNotRunning(Runner) && !canPlayGesture()) gestureTimer = TickTimer.None;
     }
 
-    private bool canPlayThumbsUp() //사망·탈출·결과·씬 전환 중 제스처 차단
+    private bool canPlayGesture() //사망·탈출·결과·씬 전환 중 제스처 차단
     {
         if (animator == null || health == null || !health.CanAct) return false;
         RoomManager room = RoomManager.Instance; //이 세션의 게임 시작 상태
@@ -161,14 +178,24 @@ public class PlayerAnimation : NetworkBehaviour
             room.CurrentRoomState != RoomManager.RoomState.Starting;
     }
 
-    private void playThumbsUp() //승인된 제스처를 각 클라이언트에서 한 번 재생
+    private void playApprovedGesture() //승인된 제스처를 각 클라이언트에서 한 번 재생
     {
-        if (!canPlayThumbsUp()) return;
+        if (!canPlayGesture()) return;
         holdResumeTime = Mathf.Max(holdResumeTime, Time.time + 0.25f);
         if (holdLayerIndex >= 0) animator.SetLayerWeight(holdLayerIndex, 0f);
-        animator.SetTrigger(IsThumbsUp);
-        if (HasInputAuthority) firstPersonView?.showThumbsUp();
+        if (approvedGestureId == ThumbsUpGesture)
+        {
+            animator.SetTrigger(IsThumbsUp);
+            if (HasInputAuthority) firstPersonView?.showGesture(IsThumbsUp, true);
+            return;
+        }
+        int state = approvedGestureId == PointingGesture ? PointingState : ThinkingState;
+        if (gestureClip(approvedGestureId) == null || !animator.HasState(0, state)) return;
+        animator.CrossFadeInFixedTime(state, 0.1f, 0, 0f);
+        if (HasInputAuthority) firstPersonView?.showGesture(state, false);
     }
+
+    private static bool isGestureState(int state) => state == IsThumbsUp || state == PointingState || state == ThinkingState;
 
     private void updateHold() //장착 상태는 기존 동기화 값을 사용하고 팔 모션만 로컬 표시
     {
@@ -180,7 +207,7 @@ public class PlayerAnimation : NetworkBehaviour
         AnimatorStateInfo current = animator.GetCurrentAnimatorStateInfo(0); //현재 기본 모션
         AnimatorStateInfo next = animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0) : default; //전환 대상 모션
         bool actionPlaying = current.shortNameHash == attackHash || next.shortNameHash == attackHash ||
-                             current.shortNameHash == IsThumbsUp || next.shortNameHash == IsThumbsUp; //공격과 제스처 우선
+                             isGestureState(current.shortNameHash) || isGestureState(next.shortNameHash); //공격과 제스처 우선
         animator.SetBool(isHoldingHash, isHolding);
         animator.SetLayerWeight(holdLayerIndex, isHolding && !actionPlaying && Time.time >= holdResumeTime ? 1f : 0f);
     }

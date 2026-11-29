@@ -38,7 +38,11 @@ public class PlayerFirstPersonItemView : MonoBehaviour
     private bool gestureEntered; //Animator 제스처 진입 확인
     private float gestureStartTime; //제스처 진입 대기 제한
     private PlayerHealth health; //관전 전환 시 남은 제스처 표시 해제
-    private static readonly int gestureHash = Animator.StringToHash("IsThumbsUp"); //원본 제스처 상태
+    private int gestureHash; //현재 표시할 원본 제스처 상태
+    private bool useThumbsUpPose;
+    private static readonly int pointingGestureHash = Animator.StringToHash("GesturePointing");
+    private static readonly Quaternion pointingArmsRotation = Quaternion.Euler(-45f, 0f, 0f);
+    private static readonly int thinkingGestureHash = Animator.StringToHash("GestureThinking");
 
 
     public void Show(ItemData data)
@@ -83,10 +87,12 @@ public class PlayerFirstPersonItemView : MonoBehaviour
         refreshPresentation();
     }
 
-    internal void showThumbsUp() //승인된 원본 애니메이션을 본인 팔에도 표시
+    internal void showGesture(int state, bool thumbsUpPose) //승인된 원본 애니메이션을 본인 팔에도 표시
     {
         if (armsPrefab == null || holdPoint == null || !prepareArms()) return;
         showingGesture = true;
+        gestureHash = state;
+        useThumbsUpPose = thumbsUpPose;
         gestureEntered = false;
         gestureStartTime = Time.time;
         refreshPresentation();
@@ -174,16 +180,25 @@ public class PlayerFirstPersonItemView : MonoBehaviour
         if (arms == null) return;
         bool twoHanded = displayedData != null && displayedData.usesTwoHandedHold; //양손 도구 전용 표시 여부
         bool missionPose = showingMission && !showingGesture; //엄지척 > 미션 동작 > 도구 (14b)
-        arms.transform.localPosition = showingGesture ? gestureArmsPosition :
+        Vector3 activeGesturePosition = useThumbsUpPose ? gestureArmsPosition : missionBaseArmsPosition;
+        if (showingGesture && gestureHash == pointingGestureHash)
+        {
+            Vector3 pivot = new Vector3(0f, 1.30f, 0f);
+            activeGesturePosition += new Vector3(0.06f, -0.445f, 0.23f) + pivot - pointingArmsRotation * pivot;
+        }
+        else if (showingGesture && gestureHash == thinkingGestureHash)
+            activeGesturePosition += Vector3.down * 0.035f;
+        arms.transform.localPosition = showingGesture ? activeGesturePosition :
             missionPose ? missionBaseArmsPosition :
             displayedData != null && displayedData == knifeData ? knifeArmsPosition :
             displayedData != null && displayedData == electricShockBatonData ? electricShockBatonArmsPosition :
             twoHanded ? twoHandedArmsPosition : armsPosition;
-        arms.transform.localRotation = showingGesture ? Quaternion.Euler(gestureArmsRotation) :
+        arms.transform.localRotation = showingGesture ? (gestureHash == pointingGestureHash ? pointingArmsRotation : Quaternion.Euler(useThumbsUpPose ? gestureArmsRotation : missionBaseArmsRotation)) :
             missionPose ? Quaternion.Euler(missionBaseArmsRotation) :
             twoHanded ? Quaternion.Euler(twoHandedArmsRotation) : Quaternion.identity;
         bool holding = currentView != null && !showingGesture && !showingMission;
         arms.setHoldingItem(holding);
+        arms.setPointingPresentation(showingGesture && gestureHash == pointingGestureHash);
         if (currentView != null) currentView.SetActive(holding);
         if (showingGesture || showingMission || currentView != null) arms.show();
         else arms.hide();

@@ -84,21 +84,37 @@ public class PlayerGestureWheelUIComponent : MonoBehaviour
 
     private void confirmSelection()
     {
-        if (!isOpen || hoveredSlot != 0 || player == null) return;
+        int gesture = gestureForSlot(hoveredSlot);
+        if (!isOpen || gesture == 0 || player == null) return;
         PlayerAnimation target = player;
         nextOpenTime = Time.unscaledTime + 0.5f;
         close();
-        target.requestGesture(1);
+        target.requestGesture(gesture);
     }
 
-    private void updateHover(Vector2 point) //미등록 구역은 실행하지 않고 등록된 엄지척만 강조
+    private static int gestureForSlot(int slot) => slot switch
+    {
+        0 => PlayerAnimation.ThumbsUpGesture,
+        1 => PlayerAnimation.PointingGesture,
+        7 => PlayerAnimation.ThinkingGesture,
+        _ => 0
+    };
+
+    private void updateHover(Vector2 point) //등록된 구역만 실행 가능
     {
         int slot = wheel.getSlot(point);
         if (slot == hoveredSlot) return;
         hoveredSlot = slot;
-        wheel.setSelectedSlot(slot == 0 ? slot : -1);
-        selectionName.text = slot == 0 ? "엄지척" : slot >= 0 ? "미등록" : "제스처";
-        selectionHint.text = slot == 0 ? "좌클릭으로 실행" : "마우스로 선택";
+        int gesture = gestureForSlot(slot);
+        wheel.setSelectedSlot(gesture != 0 ? slot : -1);
+        selectionName.text = gesture switch
+        {
+            PlayerAnimation.ThumbsUpGesture => "엄지척",
+            PlayerAnimation.PointingGesture => "가리키기",
+            PlayerAnimation.ThinkingGesture => "생각하기",
+            _ => slot >= 0 ? "미등록" : "제스처"
+        };
+        selectionHint.text = gesture != 0 ? "좌클릭으로 실행" : "마우스로 선택";
         gestureIcon.color = slot == 0 ? Color.white : new Color(0.7f, 0.78f, 0.85f);
     }
 
