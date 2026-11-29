@@ -32,7 +32,7 @@ namespace TrustNoOne.Gimmicks
         [SerializeField] private float zeroGSeconds = ZeroGSchedule.DefaultZeroGSeconds;
         [Tooltip("떠오르기(초) — 무중력 길이 안. 이 동안 떠오르며 몸을 180° 돌린다 (17c ZG68 — 2초는 Claude 제안)")]
         [SerializeField] private float riseSeconds = ZeroGSchedule.DefaultRiseSeconds;
-        [Tooltip("되돌기(초) — 무중력 길이의 끝. 중력이 켜져 떨어지면서 몸을 되돌리고, 끝나는 순간(게이지 0) 평소 이동 (17d 테스트 후 ZG93 — 기본 1초)")]
+        [Tooltip("되돌기(초) — 무중력 길이의 끝. 중력이 켜져 떨어지면서 몸을 되돌리고, 끝나는 순간(게이지 0) 평소 이동 (17d 테스트 후 ZG93 → 17e ZG104 — 기본 0.5초: 4 m 방 가운데에서 0° 로 착지)")]
         [SerializeField] private float returnSeconds = ZeroGSchedule.DefaultReturnSeconds;
         [Tooltip("천장 · 바닥을 못 찾을 때 떠오르는 높이(m) — 17c 질문 2 A. 보통은 사람마다 재서 방 높이 가운데로 (17d 테스트 후 ZG91 · ZG92)")]
         [SerializeField] private float riseHeight = ZeroGFlip.DefaultRiseHeight;

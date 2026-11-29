@@ -97,7 +97,7 @@ namespace TrustNoOne.Gimmicks
     ///  이동을 바꾸는 순간(t = 0 · 60)도 이 답에서 나오므로 모든 PC 가 같은 틱에 바꾼다. 무작위 값은 밖에서 받는다.
     /// [근거] 2차 피드백 "경고 문구 뜬 후에 5초 카운트 다운" · "무중력 시작할때부터 게이지 … 중력 복구 상태로 돌아오기까지" ·
     ///  사용자 결정 질문 2 · 4 · 7 — 17b 명세 ZG44 · ZG46 · ZG49 · ZG52 ~ ZG56,
-    ///  (17d 테스트 후) 되돌기 1초 · 그 동안 중력 (UsesGravity — 17d 명세 9장 ZG93 · ZG94)
+    ///  (17d 테스트 후) 되돌기 1초 · 그 동안 중력 (UsesGravity — 17d 명세 9장 ZG93 · ZG94) → (17e) 되돌기 0.5초 (ZG104)
     /// </summary>
     public static class ZeroGSchedule
     {
@@ -114,10 +114,11 @@ namespace TrustNoOne.Gimmicks
         public const float DefaultRiseSeconds = 2f;
 
         /// <summary>
-        /// 되돌기 1초 — 무중력 끝 1초, 그 처음부터 중력 (17d 테스트 후 질문 2 B — ZG93. 17c ZG69 의 2초 바뀜).
-        /// ⚠️ 씬에 놓인 관리자는 Inspector 값이 저장돼 있어 이 값이 바뀌어도 그대로 — 테스트 씬은 메뉴를 다시 돌린다 (ZG98)
+        /// 되돌기 0.5초 — 무중력 끝 0.5초, 그 처음(59.5초)부터 중력 (17e 질문 3 B — ZG104: 4~12 천장 4.0 m 방 가운데(1.3 m)에서 떨어지면
+        /// 약 0.52초 → 게이지 0 무렵 0° 로 착지. 17d ZG93 의 1초 바뀜 — 1초면 착지 때 86°).
+        /// ⚠️ 씬에 놓인 관리자는 Inspector 값이 저장돼 있어 이 값이 바뀌어도 그대로 — 테스트 씬은 메뉴를 다시 돌린다 (17d ZG98 · 17e ZG104)
         /// </summary>
-        public const float DefaultReturnSeconds = 1f;
+        public const float DefaultReturnSeconds = 0.5f;
 
         /// <summary>암전과 떨어질 거리 10초 — 질문 4 A</summary>
         public const float DefaultBlackoutGap = 10f;

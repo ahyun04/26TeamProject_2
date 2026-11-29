@@ -1033,6 +1033,7 @@ Transform:
   - {fileID: 1096850234}
   - {fileID: 59169208}
   - {fileID: 1904025997}
+  - {fileID: 636946471}
   m_Father: {fileID: 389084479}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &614126613
@@ -1145,6 +1146,105 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &636946470
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 636946471}
+  - component: {fileID: 636946474}
+  - component: {fileID: 636946473}
+  - component: {fileID: 636946472}
+  m_Layer: 0
+  m_Name: GasVoiceManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &636946471
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 636946470}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 493774316}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &636946472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 636946470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ce605a2073f7a24396ada52d02aeccc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.GasVoiceView
+  font: {fileID: 0}
+  sortingOrder: 4980
+  boxPosition: {x: 28, y: 156}
+  boxSize: {x: 300, y: 84}
+  boxColor: {r: 0.07058824, g: 0.11764706, b: 0.0627451, a: 0.92}
+  gasColor: {r: 0.5882353, g: 0.9019608, b: 0.3529412, a: 1}
+  title: "\uAC00\uC2A4 \uD53C\uD3ED \xB7 \uBAA9\uC18C\uB9AC \uBCC0\uC870"
+  statusFormat: "{0}\uB2E8\uACC4 \xB7 {1} \uB0A8\uC74C"
+  trackColor: {r: 0.23529412, g: 0.27450982, b: 0.23529412, a: 1}
+  vignetteColor: {r: 0.3529412, g: 0.6666667, b: 0.23529412, a: 1}
+  vignettePeak: 0.55
+  vignetteRise: 0.1
+  vignetteFade: 0.5
+--- !u!114 &636946473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 636946470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11b730079235d484e81111962aa4de2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.GasVoiceManager
+  gasRadius: 2
+  gasHeightRange: 2
+  exposeSeconds: 2
+  stackWindowSeconds: 3
+  stage1Seconds: 30
+  stage2Seconds: 60
+  stage3Seconds: 90
+  _Statuses:
+    _items: []
+--- !u!114 &636946474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 636946470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 2159491733
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 636946473}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1001 &677769952
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2130,6 +2230,8 @@ MonoBehaviour:
   revealKey: 291
   completeOtherTeamKey: 289
   blackoutRestartKey: 285
+  zeroGStartKey: 283
+  gasExposeKey: 282
   panelWidth: 540
 --- !u!114 &1394033477
 MonoBehaviour:
