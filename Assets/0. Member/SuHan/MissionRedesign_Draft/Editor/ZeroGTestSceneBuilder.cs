@@ -24,6 +24,7 @@ using UnityEngine.SceneManagement;
 ///  5) (17b) 씬에 무중력 사건 관리자(ZeroGEventManager + 화면 ZeroGEventView), 시작 위치는 바닥 — 평소 중력으로 시작, F2 = 바로 시작
 ///  6) (17c) 두 변형에 화면 돌리기(ZeroGCameraRoll) — 받침대 = 팀원 카메라 코드의 Camera Pivot 칸
 ///  7) (17e) 관리자 오브젝트는 4~12 설치와 같은 공통 단계 ZeroGInstaller.EnsureManager 로 (ZG105). 테스트 방은 상자 천장이 있어 천장 막은 놓지 않는다
+///  8) (17f) 버튼 자리 4곳 — 시작 위치에서 3 m (앞 · 왼 · 오른 · 뒤), 같은 공통 단계 ZeroGInstaller.EnsureButtonSpots (ZG125). F2 = 버튼 바로 생기기
 /// [근거] 17a 명세 ZG7 · ZG12 · ZG17 · ZG18 · ZG20 · ZG21 · ZG32 ~ ZG35, 17b 명세 ZG59 · ZG60 · ZG62 · ZG63, 17c 명세 ZG79
 /// </summary>
 public static class ZeroGTestSceneBuilder
@@ -54,6 +55,15 @@ public static class ZeroGTestSceneBuilder
 
     // 밸브 모델은 피벗이 손잡이 중심이라 벽에 달린 높이로 띄운다 (혼자 씬 메뉴의 ValveMountHeight 와 같은 값)
     private const float ValveMountHeight = 1.2f;
+
+    /// <summary>(17f) 테스트 방 버튼 자리 (x, z) — 시작 위치(0, 0)에서 3 m: 남 · 서 · 동 · 북 (기둥 · 상자 · 장치와 떨어짐, Claude 제안)</summary>
+    private static readonly Vector2[] TestButtonSpots =
+    {
+        new Vector2(0f, -3f),
+        new Vector2(-3f, 0f),
+        new Vector2(3f, 0f),
+        new Vector2(0f, 3f),
+    };
 
     [MenuItem("SuHan/Build Zero-G Test Scene")]
     public static void Run()
@@ -89,7 +99,7 @@ public static class ZeroGTestSceneBuilder
         EditorSceneManager.SaveScene(scene, SuhanTestSceneManager.ZeroGScenePath);
 
         Debug.Log($"[ZeroGTestSceneBuilder] 완료 — 씬 {SuhanTestSceneManager.ZeroGScenePath} · 장치 {stations}개 · 변형 2개 · 설정 {SettingsPath}. " +
-                  "Play → [혼자] / [호스트] / [손님] → F2 = 무중력 바로 시작 (호스트). 2인 테스트 전에는 메뉴 SuHan/Build Zero-G Test (Windows) 로 다시 빌드하세요.");
+                  "Play → [혼자] / [호스트] / [손님] → F2 = 버튼 바로 생기기 (호스트) → 버튼을 밟으면 5초 뒤 무중력. 2인 테스트 전에는 메뉴 SuHan/Build Zero-G Test (Windows) 로 다시 빌드하세요.");
     }
 
     // ═════════════════════════════════════════════════════════════
@@ -392,6 +402,9 @@ public static class ZeroGTestSceneBuilder
         // (17b) 무중력 사건 관리자 + 화면 — 씬에 놓인 네트워크 오브젝트 (16a 암전 관리자와 같은 방식, ZG62).
         // 판 길이 = 500 (이 씬엔 GameTimer 없음) · 첫 대기 120 그대로 — 가만히 두면 2분 뒤 실제처럼 온다. 암전 관리자는 없다 (피하기 없이 뽑음)
         ZeroGInstaller.EnsureManager(networkRoot, out _);   // 17e: 4~12 설치와 같은 모양 (ZG105)
+        // (17f) 버튼 자리 4곳 — 바닥 윗면 높이 0 (재지 않음). 관리자 칸도 여기서 채운다 (ZG125)
+        string buttons = ZeroGInstaller.EnsureButtonSpots(SceneManager.GetActiveScene(), room, TestButtonSpots, false);
+        Debug.Log($"[ZeroGTestSceneBuilder] 버튼 자리 {buttons}");
 
         // 북쪽 벽에 장치 3개 — 방 가운데(시작 위치)를 바라보게. 프리팹을 다시 만들지 않고 놓기만 한다 (verification.md 4장 43)
         Quaternion faceCenter = Quaternion.LookRotation(Vector3.back);

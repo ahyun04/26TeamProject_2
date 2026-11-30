@@ -12,6 +12,7 @@ using UnityEngine;
 ///  (17c) 무중력 이동 중에 뒤집힘 각도 · 발 높이 줄 (1 m 떠오름 · 180° 확인 — 17c 명세 ZG77)
 ///  (17d) 발밑 줄 (면까지 거리 · 닿은 시간 / 3초 · 밀기 속도) · 닿음은 내 화면 기준 (17d 명세 ZG86 · ZG87)
 ///  (17d 테스트 후) 뒤집힘 줄에 떠오를 높이 · 사건 줄 "되돌기 (중력)" (17d 명세 9장 ZG96)
+///  (17f) F2 = 버튼 바로 생기기 · 사건 줄에 버튼 상태 (단체 미션 n/2 · 자리 · 밟은 사람) (17f 명세 ZG128 · ZG129)
 /// </summary>
 public class ZeroGDebugLabel : MonoBehaviour
 {
@@ -20,7 +21,7 @@ public class ZeroGDebugLabel : MonoBehaviour
     [Tooltip("시작 화면용 장면 카메라 — 내 플레이어가 생기면 끈다 (메뉴가 채운다)")]
     [SerializeField] private Camera sceneCamera;
 
-    [Tooltip("(17b) 무중력 바로 시작 키 — 호스트만 (ZG63). 비어 있던 F2")]
+    [Tooltip("(17f) 무중력 버튼 바로 생기기 키 — 호스트만 (ZG128 — 17b ZG63 바로 시작 바뀜). 비어 있던 F2")]
     [SerializeField] private KeyCode startNowKey = KeyCode.F2;
 
     private GUIStyle style;
@@ -60,7 +61,7 @@ public class ZeroGDebugLabel : MonoBehaviour
             moveLines +
             $"설정: {settingsName}\n" +
             $"{DescribeEvent()}\n" +
-            $"{startNowKey} = 무중력 바로 시작 (호스트)" +
+            $"{startNowKey} = 버튼 바로 생기기 (호스트)" +
             (string.IsNullOrEmpty(lastMessage) ? "" : $"\n{lastMessage}"));
 
         float height = style.CalcHeight(content, width - 20f) + 20f;
@@ -71,7 +72,7 @@ public class ZeroGDebugLabel : MonoBehaviour
         GUI.Label(new Rect(panel.x + 10f, panel.y + 10f, panel.width - 20f, panel.height - 20f), content, style);
     }
 
-    /// <summary>(17b) F2: 사건 관리자에 "지금 경고 시작"을 부탁한다 (호스트만 — 손님은 안내만)</summary>
+    /// <summary>(17f) F2: 사건 관리자에 "버튼 바로 생기기"를 부탁한다 (호스트만 — 손님은 안내만, ZG128)</summary>
     private void StartNow()
     {
         ZeroGEventManager manager = ZeroGEventManager.Instance;
@@ -83,7 +84,7 @@ public class ZeroGDebugLabel : MonoBehaviour
             return;
         }
 
-        manager.StartNowForTest(out lastMessage);
+        manager.SpawnButtonNowForTest(out lastMessage);
 
         if (!manager.HasStateAuthority)
             Debug.Log($"[ZeroGDebugLabel] {lastMessage}");
@@ -111,12 +112,12 @@ public class ZeroGDebugLabel : MonoBehaviour
         switch (state.Phase)
         {
             case ZeroGPhase.Waiting: return $"사건: 대기 · 경고까지 {state.SecondsToWarning:0}초";
-            case ZeroGPhase.Warning: return $"사건: 경고 · {state.Countdown}";
+            case ZeroGPhase.Warning: return $"사건: 경고 · {state.Countdown} (밟은 사람 화면만 — 플레이어 {manager.Presser.PlayerId})";
             case ZeroGPhase.Rising: return $"사건: 떠오르기 · 복구까지 {state.SecondsToRestore:0}초";
             case ZeroGPhase.Floating: return $"사건: 무중력 · 복구까지 {state.SecondsToRestore:0}초";
             case ZeroGPhase.Returning: return $"사건: 되돌기 (중력) · 복구까지 {state.SecondsToRestore:0}초";
             case ZeroGPhase.Ended: return "사건: 끝 · 중력 복구 (이번 판 다시 없음)";
-            default: return manager.RoundStarted ? "사건: 이번 판 없음" : "사건: 판 시작 전";
+            default: return $"사건: 버튼 — {manager.DescribeButton()}";   // 17f (ZG129)
         }
     }
 }

@@ -15,7 +15,7 @@ using UnityEngine;
 ///  F10 : 게임 종료 전체 공개 (MissionManager.RevealAllMissions)
 ///  F8  : (테스트) 방화문을 뺀 단체 미션 즉시 완료 — 방화문 해금을 빨리 보려고 (3d 명세 FD17). 장치 모습은 바뀌지 않는다 (미션 상태만)
 ///  F4  : (테스트) 살인마 암전을 "지금부터 3초 뒤 시작"으로 다시 잡기 — 길이도 다시 뽑는다 (16a 명세 KB21)
-///  F2  : (테스트) 무중력 바로 시작 — 경고 5초 뒤 무중력 (ZeroGEventManager.StartNowForTest, 암전 피하기 없음 — 17e 명세 ZG108)
+///  F2  : (테스트) 무중력 버튼 바로 생기기 — 단체 미션 조건 없이 무작위 자리 (ZeroGEventManager.SpawnButtonNowForTest — 17f 명세 ZG128, 17e ZG108 바뀜)
 ///  F1  : (테스트) 나에게 가스 피폭 1회 — 배관까지 가지 않고 단계 · 화면 확인 (GasVoiceManager.ExposeForTest — 18a 명세 GV17)
 ///
 /// [살인마 암전 한 줄 — 16a KB19] 대기(시작까지 · 길이 · 살인마 수) / 암전 중(남은 초 · 어두움) / 끝 / 이번 판 없음 + 내 화면 적용 여부.
@@ -79,10 +79,10 @@ public class MissionDebugOverlay : MonoBehaviour
             Debug.Log($"[MissionDebugOverlay] {lastAction}");
         }
 
-        // 17e (ZG108): 무중력 바로 시작 — 호스트만 (관리자도 다시 확인한다)
+        // 17f (ZG128): 무중력 버튼 바로 생기기 — 호스트만 (관리자도 다시 확인한다)
         if (Input.GetKeyDown(zeroGStartKey) && TryGetZeroG(out ZeroGEventManager zeroG))
         {
-            zeroG.StartNowForTest(out string message);
+            zeroG.SpawnButtonNowForTest(out string message);
             lastAction = $"{zeroGStartKey}: {message}";
             Debug.Log($"[MissionDebugOverlay] {lastAction}");
         }
@@ -168,7 +168,7 @@ public class MissionDebugOverlay : MonoBehaviour
                     status = $"무중력: 대기 — 경고까지 {FormatTime(state.SecondsToWarning)}";
                     break;
                 case ZeroGPhase.Warning:
-                    status = $"<color=#FFC440>무중력 경고 — {state.Countdown}</color>";
+                    status = $"<color=#FFC440>무중력 경고 — {state.Countdown} (밟은 사람 화면만 — 플레이어 {zeroG.Presser.PlayerId})</color>";
                     break;
                 case ZeroGPhase.Rising:
                 case ZeroGPhase.Floating:
@@ -180,7 +180,7 @@ public class MissionDebugOverlay : MonoBehaviour
                     status = "무중력: 끝 · 중력 복구";
                     break;
                 default:
-                    status = "무중력: 이번 판 없음";
+                    status = $"무중력 버튼: {zeroG.DescribeButton()}";   // 17f (ZG129)
                     break;
             }
         }
@@ -299,7 +299,7 @@ public class MissionDebugOverlay : MonoBehaviour
         }
 
         builder.AppendLine();
-        builder.AppendLine($"<color=#AAAAAA>{finalizeKey}: 내 행동 확정(탈출·사망 흉내)   {revealKey}: 전체 공개   {completeOtherTeamKey}: 방화문 빼고 단체 미션 완료(테스트)   {blackoutRestartKey}: 살인마 암전 3초 뒤(테스트)   {zeroGStartKey}: 무중력 바로 시작(테스트)   {gasExposeKey}: 나에게 가스 피폭(테스트)</color>");
+        builder.AppendLine($"<color=#AAAAAA>{finalizeKey}: 내 행동 확정(탈출·사망 흉내)   {revealKey}: 전체 공개   {completeOtherTeamKey}: 방화문 빼고 단체 미션 완료(테스트)   {blackoutRestartKey}: 살인마 암전 3초 뒤(테스트)   {zeroGStartKey}: 무중력 버튼 바로 생기기(테스트)   {gasExposeKey}: 나에게 가스 피폭(테스트)</color>");
 
         if (!string.IsNullOrEmpty(lastAction))
             builder.AppendLine($"<color=#FFD37C>{lastAction}</color>");

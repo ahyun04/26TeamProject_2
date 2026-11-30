@@ -12,6 +12,8 @@ namespace TrustNoOne.Gimmicks
     ///  그 아래 자리에 맞춘다. 정렬 4990 = 팀원 캔버스(5000) 바로 아래 — 결과 화면을 가리지 않게.
     /// [근거] 2차 피드백 "경고 문구("5초 뒤에 무중력 상태에 들어갑니다") 뜬 후에 5초 카운트 다운" · "맵 시작 시간 하단에 … 게이지" —
     ///  17b 명세 ZG49 · ZG61 (자리 · 크기 · 색은 시안 Verification~/Plan17/mock17b_gauge.py · mock17b_warning.py 와 같은 숫자)
+    ///  (17f) 경고 문구 · 카운트다운은 버튼을 밟은 사람 PC 만 (기획서 0장 "버튼을 밟은 플레이어에게만 … 다른 플레이어에게는 다른 공지 없이"),
+    ///  게이지는 무중력이 시작된 뒤 모두에게 (질문 2 A) — 17f 명세 ZG117 · ZG118 · ZG127 (시안 Verification~/Plan17/mock17f/mock17f_gauge.png)
     /// </summary>
     [RequireComponent(typeof(ZeroGEventManager))]
     public class ZeroGEventView : MonoBehaviour
@@ -25,9 +27,9 @@ namespace TrustNoOne.Gimmicks
         [Tooltip("팀원 캔버스(GameFlowUI 5000) 바로 아래 — 결과 화면을 가리지 않게 (Claude 제안)")]
         [SerializeField] private int sortingOrder = 4990;
 
-        [Header("경고 (Claude 제안 — 시안 mock17b_warning.png)")]
-        [Tooltip("{0} = 경고 길이(초). 피드백 문구 그대로")]
-        [SerializeField] private string warningFormat = "{0}초 뒤에 무중력 상태에 들어갑니다";
+        [Header("경고 — 밟은 사람만 (17f ZG117 · 자리는 시안 mock17b_warning.png)")]
+        [Tooltip("{0} = 경고 길이(초). 기획서 0장 문구 그대로 (17f ZG118). 칸 이름을 바꿔 씬에 저장된 옛 문구가 이 기본값을 가리지 않게 함 (ZG127)")]
+        [SerializeField] private string presserWarningFormat = "{0}초후 무중력이 시작됩니다.";
         [Tooltip("화면 위에서부터 경고 문구 가운데까지 (기준 1080)")]
         [SerializeField] private float warningY = 250f;
         [SerializeField] private float warningFontSize = 34f;
@@ -72,7 +74,7 @@ namespace TrustNoOne.Gimmicks
         private void LateUpdate()
         {
             ZeroGState state = manager != null ? manager.Evaluate() : ZeroGState.Of(ZeroGPhase.None);
-            bool warning = state.Phase == ZeroGPhase.Warning;
+            bool warning = state.Phase == ZeroGPhase.Warning && manager.IsLocalPresser;   // 17f: 밟은 사람만 (ZG117)
             bool gauge = ZeroGSchedule.UsesZeroGMovement(state.Phase);
 
             if (!warning && !gauge)
@@ -91,7 +93,7 @@ namespace TrustNoOne.Gimmicks
 
             if (warning)
             {
-                warningLabel.text = string.Format(warningFormat, Mathf.RoundToInt(manager.WarningSeconds));
+                warningLabel.text = string.Format(presserWarningFormat, Mathf.RoundToInt(manager.WarningSeconds));
 
                 if (shownCountdown != state.Countdown)
                 {
