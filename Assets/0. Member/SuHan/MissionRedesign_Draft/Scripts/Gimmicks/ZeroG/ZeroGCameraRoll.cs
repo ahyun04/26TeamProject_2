@@ -28,6 +28,9 @@ namespace TrustNoOne.Gimmicks
         [Tooltip("카메라 흔들림 크기(m, 화면 위아래 ±) — 피드백 \"위아래로 살짝살짝\" ±4 cm. 멀미가 나면 0 (몸 모델 흔들림은 ZeroGBodyLean 의 같은 이름 칸)")]
         [SerializeField, Min(0f)] private float bobAmplitude = ZeroGFloat.BobAmplitude;
 
+        /// <summary>(17e) 뒤집는 중심 높이 — 공격 조준 기준도 같은 가운데로 돌린다 (ZeroGMovement — ZG106)</summary>
+        public float BodyCenterHeight => bodyCenterHeight;
+
         private ZeroGMovement movement;
         private SimpleKCC kcc;
         private float bobWeight;               // 흔들림 세기 0 ~ 1 (가만히 = 1 쪽으로 1초에 걸쳐)

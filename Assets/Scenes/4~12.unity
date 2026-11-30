@@ -13614,7 +13614,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b29aa4b1a8684b4397265f50b8a75ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerPrefab: {fileID: 3980937464169280454, guid: 36eaf6db234c47649a9aad19fe7fb7cd, type: 3}
+  playerPrefab: {fileID: 1186995483952783180, guid: 9b4c4f4385d010f40b9d24f4f5668fe1, type: 3}
   spawnPoints:
   - {fileID: 1721022530}
   - {fileID: 1837675796}
@@ -18168,7 +18168,7 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9173143654533282343, guid: 6ffdd2385cda78b459683d49f6e58047, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 7371965212787687424, guid: 6ffdd2385cda78b459683d49f6e58047, type: 3}
+    - targetCorrespondingSourceObject: {fileID: 7838810407388576308, guid: 6ffdd2385cda78b459683d49f6e58047, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 6ffdd2385cda78b459683d49f6e58047, type: 3}
@@ -18689,6 +18689,59 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 23e6706cea4bb9844ae5aba135f5c4a7, type: 3}
   m_PrefabInstance: {fileID: 619498336}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &622315180
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 622315181}
+  - component: {fileID: 622315182}
+  m_Layer: 0
+  m_Name: "ZeroGCeiling (\uBCF4\uC774\uC9C0 \uC54A\uB294 \uCC9C\uC7A5 \u2014 \uBB34\uC911\uB825)"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &622315181
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 622315180}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.69999695, y: 4.204464, z: -21.219997}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1540527364}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &622315182
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 622315180}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 68, y: 0.5, z: 48}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &623923872
 GameObject:
   m_ObjectHideFlags: 0
@@ -39603,6 +39656,118 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7085764855284413985, guid: fc4abfe08721d7a48838f3f02270ba11, type: 3}
   m_PrefabInstance: {fileID: 1298140400}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1303573050
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1303573051}
+  - component: {fileID: 1303573054}
+  - component: {fileID: 1303573053}
+  - component: {fileID: 1303573052}
+  m_Layer: 0
+  m_Name: ZeroGEventManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1303573051
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1303573050}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1540527364}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1303573052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1303573050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f16c326e3a5a3594187755fde7867146, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.ZeroGEventView
+  font: {fileID: 0}
+  sortingOrder: 4990
+  warningFormat: "{0}\uCD08 \uB4A4\uC5D0 \uBB34\uC911\uB825 \uC0C1\uD0DC\uC5D0 \uB4E4\uC5B4\uAC11\uB2C8\uB2E4"
+  warningY: 250
+  warningFontSize: 34
+  warningColor: {r: 1, g: 0.76862746, b: 0.2509804, a: 1}
+  countdownY: 340
+  countdownFontSize: 96
+  gaugeTop: 132
+  gaugeSize: {x: 320, y: 8}
+  gaugeTrackColor: {r: 1, g: 1, b: 1, a: 0.25}
+  gaugeFillColor: {r: 0.37254903, g: 0.827451, b: 1, a: 1}
+  gaugeLabelY: 160
+  gaugeLabelFontSize: 18
+  gaugeLabelColor: {r: 0.8627451, g: 0.9411765, b: 1, a: 1}
+  gaugeFormat: "\uC911\uB825 \uBCF5\uAD6C\uAE4C\uC9C0 {0}"
+--- !u!114 &1303573053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1303573050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a9526af25b5ae145a020d6573d634fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.ZeroGEventManager
+  fallbackRoundLength: 500
+  firstDelay: 120
+  warningSeconds: 5
+  zeroGSeconds: 60
+  riseSeconds: 2
+  returnSeconds: 0.5
+  riseHeight: 1
+  blackoutGap: 10
+  _RoundStartTime: 0
+  _RoundStarted:
+    _value: 0
+  _Planned:
+    _value: 0
+  _StartOffset: 0
+  _WarningSeconds: 0
+  _ZeroGSeconds: 0
+  _RiseSeconds: 0
+  _ReturnSeconds: 0
+  _RiseHeight: 0
+--- !u!114 &1303573054
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1303573050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 3968489534
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1303573053}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &1305195771
 GameObject:
   m_ObjectHideFlags: 0
@@ -47251,6 +47416,8 @@ Transform:
   - {fileID: 1307158578}
   - {fileID: 1950267732}
   - {fileID: 512311941}
+  - {fileID: 1303573051}
+  - {fileID: 622315181}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1540744170

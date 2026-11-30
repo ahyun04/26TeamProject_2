@@ -23,7 +23,9 @@ namespace TrustNoOne.Missions
     /// [가스 피해 — 14a 명세 GD2 ~ GD12, 사용자 요청 · 기획서에 없음] 호스트가 1초마다 아직 새는 자리 둘레(수평 1.2m · 높이 차 2m)의 플레이어에게
     ///  팀원 PlayerHealth.ApplyDamage 로 5 (체력 10 아래로는 안 내려감 — 죽지 않음). 모두 대상(살인마 포함), 단 이 배관에서 테이프를 붙이는 사람(조작자)은 뺀다 —
     ///  피격 알림이 팀원 입력 코드의 F 누르고 있기를 끊어 2초 막기를 끝낼 수 없게 되므로. 한 사람은 여러 배관에 걸려도 1초에 한 번 (배관끼리 쓰는 기록).
-    /// [근거] 13a 명세 PL2 · PL8 ~ PL19 · PL27, 기획서 "배관 누수 차단", 14a 명세 GD2 ~ GD12, 15 명세 NM2 · NM4 · NM6 (받은 모델 — 사용자 결정 A)
+    /// [목소리 피폭 — 18a 명세 GV13] IsNearLeak: 가스 피폭 관리자(GasVoiceManager)가 "아직 새는 자리 둘레인가"를 묻는다 — 피해와 같은 기준 · 다른 반경(2 m),
+    ///  사람을 가리지 않는다 (테이프를 붙이는 사람도 피폭 — GV7). 14a 피해의 FindGasSpot 도 같은 함수를 쓴다.
+    /// [근거] 13a 명세 PL2 · PL8 ~ PL19 · PL27, 기획서 "배관 누수 차단", 14a 명세 GD2 ~ GD12, 15 명세 NM2 · NM4 · NM6 (받은 모델 — 사용자 결정 A), 18a 명세 GV13
     /// </summary>
     public class PipeLeakStation : HoldStation
     {
@@ -242,6 +244,24 @@ namespace TrustNoOne.Missions
         /// <summary>그 위치가 아직 새는 자리 하나의 가스 속이면 그 자리 번호, 아니면 −1 (GD2 · GD7).</summary>
         private int FindGasSpot(Vector3 position)
         {
+            return FindLeakSpot(position, gasRadius, gasHeightRange);
+        }
+
+        /// <summary>
+        /// (18a 명세 GV13) 목소리 피폭 판정 — 그 위치가 아직 새는 자리 하나의 둘레(수평 radius 안 · 높이 차 heightRange 안)인가.
+        /// 14a 피해와 같은 기준 · 다른 반경 (관리자가 2 m 로 부른다). 사람을 가리지 않는다 — 테이프를 붙이는 사람도 (GV7).
+        /// </summary>
+        public bool IsNearLeak(Vector3 position, float radius, float heightRange)
+        {
+            return FindLeakSpot(position, radius, heightRange) >= 0;
+        }
+
+        /// <summary>아직 새는 자리 중 그 위치가 둘레 안인 첫 자리 번호, 없으면 −1 (네트워크 오브젝트가 아직 없으면 −1)</summary>
+        private int FindLeakSpot(Vector3 position, float radius, float heightRange)
+        {
+            if (Object == null || !Object.IsValid || spots == null)
+                return -1;
+
             for (int i = 0; i < spots.Length; i++)
             {
                 LeakSpot spot = spots[i];
@@ -251,7 +271,7 @@ namespace TrustNoOne.Missions
 
                 Vector3 d = position - spot.Target.transform.position;
 
-                if (GasRules.InGas(d.x, d.y, d.z, gasRadius, gasHeightRange))
+                if (GasRules.InGas(d.x, d.y, d.z, radius, heightRange))
                     return i;
             }
 

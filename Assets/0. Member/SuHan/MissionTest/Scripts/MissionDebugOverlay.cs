@@ -15,11 +15,17 @@ using UnityEngine;
 ///  F10 : 게임 종료 전체 공개 (MissionManager.RevealAllMissions)
 ///  F8  : (테스트) 방화문을 뺀 단체 미션 즉시 완료 — 방화문 해금을 빨리 보려고 (3d 명세 FD17). 장치 모습은 바뀌지 않는다 (미션 상태만)
 ///  F4  : (테스트) 살인마 암전을 "지금부터 3초 뒤 시작"으로 다시 잡기 — 길이도 다시 뽑는다 (16a 명세 KB21)
+///  F2  : (테스트) 무중력 바로 시작 — 경고 5초 뒤 무중력 (ZeroGEventManager.StartNowForTest, 암전 피하기 없음 — 17e 명세 ZG108)
+///  F1  : (테스트) 나에게 가스 피폭 1회 — 배관까지 가지 않고 단계 · 화면 확인 (GasVoiceManager.ExposeForTest — 18a 명세 GV17)
 ///
 /// [살인마 암전 한 줄 — 16a KB19] 대기(시작까지 · 길이 · 살인마 수) / 암전 중(남은 초 · 어두움) / 끝 / 이번 판 없음 + 내 화면 적용 여부.
 ///  씬에 KillerBlackoutManager 가 없으면 줄을 그리지 않는다.
 /// [암전 화면 한 줄 — 16b KB40] 그 아래 회색으로: 팔(팀원 팔 · 복사본 · 없음) · 지도(막음 · 씬에 없음 · 대체 · 평소) · 조준점 아래 안내 글자.
 /// [타이머 차이 한 줄 — 16c KB52] 그 아래: 판 시작(암전 기준)과 팀원 GameTimer 의 지난 초 차이 (회색, 어긋나면 주황) / 타이머: 시작 전 / 씬에 없음.
+/// [무중력 두 줄 — 17e ZG108] 사건 단계 · 남은 초 / 내 몸: 평소 · 무중력 이동 · 뒤집힘 · 떠오를 높이 · 공격 조준 높이. 씬에 무중력 관리자가 없으면 그리지 않는다.
+/// [가스 피폭 한 줄 — 18a GV17] 나: 없음 / k단계 · 남은 시간 · 피폭 횟수 + (호스트) 가스 속 연속 시간. 씬에 가스 피폭 관리자가 없으면 그리지 않는다.
+/// [목소리 들어 보기 한 줄 — 18b GV31] 혼자 들어 보기(F11 — GasVoiceMonitor)가 씬에 있을 때만: 꺼짐 (헤드폰) / 켜짐 · 헬륨 1.50배 · 마이크 이름.
+///  (테스트 후 추가 ①-2 — GV39) 그 아래 회색으로 조절 값: 배수 · 창 · 맞추기 · 섞는 양 · 전환 (관리자 Inspector 를 Play 중에 바꾸면 바로 바뀜).
 /// </summary>
 public class MissionDebugOverlay : MonoBehaviour
 {
@@ -27,6 +33,8 @@ public class MissionDebugOverlay : MonoBehaviour
     [SerializeField] private KeyCode revealKey = KeyCode.F10;
     [SerializeField] private KeyCode completeOtherTeamKey = KeyCode.F8;
     [SerializeField] private KeyCode blackoutRestartKey = KeyCode.F4;
+    [SerializeField] private KeyCode zeroGStartKey = KeyCode.F2;   // 17e (ZG108) — 팀원 코드가 쓰지 않는 키 (grep)
+    [SerializeField] private KeyCode gasExposeKey = KeyCode.F1;   // 18a (GV17) — 프로젝트 어디에서도 쓰지 않는 키 (grep)
     [SerializeField] private float panelWidth = 540f;
 
     private MissionManager manager;
@@ -70,6 +78,119 @@ public class MissionDebugOverlay : MonoBehaviour
                 : $"{blackoutRestartKey}: (테스트) 살인마 암전 다시 잡기 실패 (판 시작 전이거나 길이 0)";
             Debug.Log($"[MissionDebugOverlay] {lastAction}");
         }
+
+        // 17e (ZG108): 무중력 바로 시작 — 호스트만 (관리자도 다시 확인한다)
+        if (Input.GetKeyDown(zeroGStartKey) && TryGetZeroG(out ZeroGEventManager zeroG))
+        {
+            zeroG.StartNowForTest(out string message);
+            lastAction = $"{zeroGStartKey}: {message}";
+            Debug.Log($"[MissionDebugOverlay] {lastAction}");
+        }
+
+        // 18a (GV17): 나에게 가스 피폭 1회 — 호스트만 (관리자도 다시 확인한다)
+        if (Input.GetKeyDown(gasExposeKey) && TryGetGasVoice(out GasVoiceManager gas))
+        {
+            gas.ExposeForTest(manager.Runner.LocalPlayer, out string message);
+            lastAction = $"{gasExposeKey}: {message}";
+            Debug.Log($"[MissionDebugOverlay] {lastAction}");
+        }
+    }
+
+    private static bool TryGetGasVoice(out GasVoiceManager gas)
+    {
+        gas = GasVoiceManager.Instance;
+        return gas != null && gas.Object != null && gas.Object.IsValid;
+    }
+
+    /// <summary>
+    /// 18a GV17: 가스 피폭 한 줄. 예) "가스 피폭 (나): 없음 · 가스 속 1.2초 / 2.0초" / "가스 피폭 (나): 2단계 · 0:58 남음 · 피폭 3회 · 가스 속 0.0초 / 2.0초".
+    ///  가스 속 시간은 호스트만 안다 (손님 PC 에서는 빠짐).
+    /// </summary>
+    private void AppendGasVoice()
+    {
+        if (!TryGetGasVoice(out GasVoiceManager gas))
+            return;
+
+        var me = gas.Runner.LocalPlayer;
+        string inGas = gas.TryGetHostExposure(me, out GasExposure host)
+            ? $" · 가스 속 {host.InGasSeconds:0.0}초 / {gas.Settings.ExposeSeconds:0.0}초"
+            : string.Empty;
+
+        if (gas.TryGetStatus(me, out GasVoiceStatus status))
+            builder.AppendLine($"가스 피폭 (나): <color=#96E65A>{status.Stage}단계 · {ZeroGSchedule.FormatClock(GasExposureRules.Remaining(status.Stage, status.EndTime, gas.Now))} 남음 · 피폭 {status.Hits}회</color>{inGas}");
+        else
+            builder.AppendLine($"가스 피폭 (나): 없음{inGas}");
+
+        // 18b GV31: 혼자 들어 보기 (F11)
+        GasVoiceMonitor monitor = GasVoiceMonitor.Instance;
+
+        if (monitor == null)
+            return;
+
+        if (!monitor.IsOn)
+            builder.AppendLine("목소리 들어 보기 (F11): 꺼짐 — 헤드폰을 쓰고 켜기");
+        else
+            builder.AppendLine($"목소리 들어 보기 (F11): <color=#96E65A>켜짐</color> · {(monitor.TargetRatio != 1f ? $"헬륨 {monitor.TargetRatio:0.00}배" : "원래 목소리")} · 마이크 \"{monitor.Device}\"");
+
+        // GV39: 조절 값 (관리자 칸 — Play 중 바꾸면 바로)
+        VoicePitchSettings pitch = gas.PitchSettings;
+        builder.AppendLine($"<color=#AAAAAA>목소리 조절: 배수 {VoicePitchShifter.TargetFor(true, pitch.Ratio):0.00} · {pitch.Describe()}</color>");
+    }
+
+    private static bool TryGetZeroG(out ZeroGEventManager zeroG)
+    {
+        zeroG = ZeroGEventManager.Instance;
+        return zeroG != null && zeroG.Object != null && zeroG.Object.IsValid;
+    }
+
+    /// <summary>
+    /// 17e ZG108: 무중력 두 줄. 예) "무중력: 대기 — 경고까지 3:12" / "무중력 경고 — 3" / "무중력 (무중력) — 복구까지 41.2초" / "무중력: 끝"
+    ///  + 회색 "무중력 내 몸: 무중력 이동 · 뒤집힘 180° · 떠오를 높이 1.30 m · 공격 조준 높이 0.10 m"
+    /// </summary>
+    private void AppendZeroG()
+    {
+        if (!TryGetZeroG(out ZeroGEventManager zeroG))
+            return;
+
+        string status;
+
+        if (!zeroG.RoundStarted)
+        {
+            status = "무중력: 판 시작 전";
+        }
+        else
+        {
+            ZeroGState state = zeroG.Evaluate();
+
+            switch (state.Phase)
+            {
+                case ZeroGPhase.Waiting:
+                    status = $"무중력: 대기 — 경고까지 {FormatTime(state.SecondsToWarning)}";
+                    break;
+                case ZeroGPhase.Warning:
+                    status = $"<color=#FFC440>무중력 경고 — {state.Countdown}</color>";
+                    break;
+                case ZeroGPhase.Rising:
+                case ZeroGPhase.Floating:
+                case ZeroGPhase.Returning:
+                    string phaseName = state.Phase == ZeroGPhase.Rising ? "떠오르기" : state.Phase == ZeroGPhase.Floating ? "무중력" : "되돌기 (중력)";
+                    status = $"<color=#5FD3FF>무중력 ({phaseName}) — 복구까지 {state.SecondsToRestore:0.0}초</color>";
+                    break;
+                case ZeroGPhase.Ended:
+                    status = "무중력: 끝 · 중력 복구";
+                    break;
+                default:
+                    status = "무중력: 이번 판 없음";
+                    break;
+            }
+        }
+
+        builder.AppendLine(status);
+
+        ZeroGMovement me = ZeroGMovement.Local;
+
+        if (me != null && me.Object != null && me.Object.IsValid)
+            builder.AppendLine($"<color=#AAAAAA>무중력 내 몸: {(me.ZeroGActive ? "무중력 이동" : "평소")} · 뒤집힘 {me.RenderRollDegrees():0}° · 떠오를 높이 {me.RiseHeightUsed:0.00} m · 공격 조준 높이 {me.AimHeightLabel}</color>");
     }
 
     private bool TryGetBlackout()
@@ -149,6 +270,8 @@ public class MissionDebugOverlay : MonoBehaviour
         builder.AppendLine($"<b>시민 전체 진행도</b>  {client.CitizenProgress01 * 100f:0}%  ({client.CitizenProgressCurrent}/{client.CitizenProgressRequired})");
         builder.AppendLine($"단체 미션 전체 완료: {YesNo(client.TeamCompleted)}    탈출: {(client.EscapeUnlocked ? "<color=#7CFC7C>해금</color>" : "잠김")}");
         AppendBlackout();
+        AppendZeroG();   // 17e (ZG108)
+        AppendGasVoice();   // 18a (GV17)
 
         builder.AppendLine();
         builder.AppendLine(client.IsTeamParticipant ? "<b>[단체 미션]</b>" : "<b>[단체 미션]</b> (나는 참여 대상 아님)");
@@ -176,7 +299,7 @@ public class MissionDebugOverlay : MonoBehaviour
         }
 
         builder.AppendLine();
-        builder.AppendLine($"<color=#AAAAAA>{finalizeKey}: 내 행동 확정(탈출·사망 흉내)   {revealKey}: 전체 공개   {completeOtherTeamKey}: 방화문 빼고 단체 미션 완료(테스트)   {blackoutRestartKey}: 살인마 암전 3초 뒤(테스트)</color>");
+        builder.AppendLine($"<color=#AAAAAA>{finalizeKey}: 내 행동 확정(탈출·사망 흉내)   {revealKey}: 전체 공개   {completeOtherTeamKey}: 방화문 빼고 단체 미션 완료(테스트)   {blackoutRestartKey}: 살인마 암전 3초 뒤(테스트)   {zeroGStartKey}: 무중력 바로 시작(테스트)   {gasExposeKey}: 나에게 가스 피폭(테스트)</color>");
 
         if (!string.IsNullOrEmpty(lastAction))
             builder.AppendLine($"<color=#FFD37C>{lastAction}</color>");

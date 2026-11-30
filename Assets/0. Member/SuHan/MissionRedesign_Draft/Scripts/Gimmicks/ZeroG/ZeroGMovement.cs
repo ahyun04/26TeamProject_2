@@ -23,8 +23,10 @@ namespace TrustNoOne.Gimmicks
     ///  (17d 테스트 후) 들어가는 틱에 캡슐을 위 · 아래로 훑어 방 높이 가운데까지 올라갈 거리를 [Networked] riseHeight 에 적고,
     ///  되돌기(59 ~ 60초) 동안은 중력을 켜고 위아래 이동을 빼 화면이 돌면서 떨어진다 (17d 명세 9장 ZG91 ~ ZG94).
     ///  무중력 이동 중에는 SimpleKCC 땅 붙이기를 끈다 — 뒤집혀 머리 쪽이 바닥에 닿으면 땅으로 보고 끌어내려 Ctrl 로 못 떨어지던 문제 (ZG101)
+    ///  (17e) 공격 조준 기준: 팀원 카메라 코드는 처음 잰 눈 자리(발 위 1.3 m)에서 공격 · CCTV 눈 검사 광선을 쏜다 → 무중력 이동 중 매 틱
+    ///  그 틱의 뒤집힌 각도로 돌린 눈 자리(180° 면 0.1 m — 화면 눈과 같음)로 바꾸고, 끝나면 처음 값으로 (ZeroGAim — 17e 질문 2 A · ZG106)
     /// [근거] 17a 명세 ZG13 · ZG14 · ZG15 · ZG21, 17b 명세 ZG50 · ZG57 · ZG58 (17a ZG8 "팀원 이동 부품 꺼 둠" 바뀜, 진단 ZG64 는 ZG66 에서 지움),
-    ///  17c 명세 ZG68 · ZG71 · ZG72 · ZG76, 17d 명세 ZG81 · ZG83 ~ ZG86, 기획서 3 · 4 · 5 · 7장
+    ///  17c 명세 ZG68 · ZG71 · ZG72 · ZG76, 17d 명세 ZG81 · ZG83 ~ ZG86, 17e 명세 ZG106, 기획서 3 · 4 · 5 · 7장
     /// </summary>
     [DefaultExecutionOrder(-10)]
     [RequireComponent(typeof(SimpleKCC))]
@@ -66,6 +68,17 @@ namespace TrustNoOne.Gimmicks
         /// <summary>(17d 테스트 후) 평소 땅 붙이기 거리 — 생길 때 SimpleKCC 설정에서 읽어 둔다 (팀원 프리팹 값, 기본 0.25 m — ZG101)</summary>
         private float teamSnapDistance;
 
+        // (17e) 공격 조준 기준 — 팀원 카메라 코드의 비공개 칸 aimOffset 을 이름으로 찾아 실행 중에만 바꾼다 (팀원 파일 그대로 — ZG106).
+        // ⚠️ 팀원이 칸 이름을 바꾸면 못 찾는다 → 경고 한 번, 아무것도 바꾸지 않음 (명세 6장 위험 2)
+        private const string CameraControllerName = "PlayerCameraController";
+        private const string AimFieldName = "aimOffset";
+        private Component cameraController;
+        private System.Reflection.FieldInfo aimField;
+        private Vector3 aimBase;      // 처음 값 (팀원 코드가 생길 때 잰 눈 자리)
+        private Vector3 aimNow;       // 마지막으로 쓴 값
+        private bool aimReady;
+        private float bodyCenterHeight = ZeroGFlip.DefaultBodyCenterHeight;   // 화면 돌리기(ZeroGCameraRoll)와 같은 가운데
+
         private SimpleKCC kcc;
         private PlayerHealth health;
         private PlayerStamina stamina;
@@ -95,6 +108,9 @@ namespace TrustNoOne.Gimmicks
 
         /// <summary>(17d 테스트 후) 이번 무중력에서 떠오를 거리(m) — 테스트 글자용 (ZG96)</summary>
         public float RiseHeightUsed => Object != null && Object.IsValid ? riseHeight : 0f;
+
+        /// <summary>(17e) 공격 조준 기준 높이 글자 — 테스트 표시용 (ZG108): "1.30 m" · "재기 전" · "칸 못 찾음"</summary>
+        public string AimHeightLabel => aimField == null ? "칸 못 찾음" : !aimReady ? "재기 전" : $"{aimNow.y:0.00} m";
 
         /// <summary>(17d) 흔들림을 보일까 — 무중력 이동 중이고 살아 있을 때 ([Networked] 값이라 다른 사람 화면에서도 같음 — ZG81 · ZG82)</summary>
         public bool FloatsNow => ZeroGActive && (health == null || !health.IsDead);
@@ -127,6 +143,7 @@ namespace TrustNoOne.Gimmicks
             health = GetComponent<PlayerHealth>();
             stamina = GetComponent<PlayerStamina>();
             teamMovement = GetComponent<PlayerMovement>();
+            FindAimField();   // 17e (ZG106)
 
             if (health == null)
                 gameEndSystem = FindFirstObjectByType<GameEndSystem>();
@@ -173,6 +190,10 @@ namespace TrustNoOne.Gimmicks
             bool zeroG = ZeroGEventManager.UsesZeroGMovementNow(Runner);
             SetTeamMovement(!zeroG);   // 평소 = 켬 → 이 틱에 팀원 부품이 돈다 (실행 순서 −10 이라 그보다 먼저 맞춤)
             SetGroundSnap(!zeroG);     // 17d 테스트 후: 무중력 이동 중 땅 붙이기 끔 (ZG101)
+
+            // 17e: 공격 조준 기준 = 그 틱의 뒤집힌 눈 자리 (죽었거나 평소면 처음 값 — ZG106). 판정하는 PC(호스트 · 본인)만
+            if (simulates)
+                SyncAim(zeroG && (health == null || !health.IsDead) ? ZeroGEventManager.RollDegreesNow(Runner) : 0f);
 
             if (!zeroG)
             {
@@ -381,6 +402,61 @@ namespace TrustNoOne.Gimmicks
             // 17c: 마우스 움직임을 그 틱의 뒤집힌 각도만큼 돌린다 — 180° 이면 좌우 · 위아래 모두 반대 (내 화면 기준, ZG72). 위아래 한계 ±80 그대로
             Vector2 look = ZeroGFlip.RotateLook(input.LookRotation, ZeroGEventManager.RollDegreesNow(Runner));
             kcc.AddLookRotation(new Vector2(-look.y, look.x), minimumPitch, maximumPitch);
+        }
+
+        // ═════════════════════════════════════════════════════════════
+        //  17e 공격 조준 기준 (ZG106)
+        // ═════════════════════════════════════════════════════════════
+
+        /// <summary>팀원 카메라 코드와 그 조준 기준 칸을 이름으로 찾는다. 카메라 코드는 있는데 칸이 없으면 경고 한 번</summary>
+        private void FindAimField()
+        {
+            ZeroGCameraRoll roll = GetComponent<ZeroGCameraRoll>();
+
+            if (roll != null)
+                bodyCenterHeight = roll.BodyCenterHeight;
+
+            cameraController = GetComponent(CameraControllerName);
+
+            if (cameraController == null)
+                return;
+
+            aimField = cameraController.GetType().GetField(AimFieldName,
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+
+            if (aimField == null || aimField.FieldType != typeof(Vector3))
+            {
+                aimField = null;
+                Debug.LogWarning($"[ZeroGMovement] {name}: 팀원 카메라 코드의 조준 기준 칸({AimFieldName})을 찾지 못해 뒤집힌 동안 공격 시작점을 맞추지 않습니다 (17e 명세 6장 위험 2).");
+            }
+        }
+
+        /// <summary>
+        /// 조준 기준을 roll 각도로 돌린 눈 자리로 맞춘다. 처음 부를 때 팀원 값(처음 눈 자리)을 읽어 둔다 — 모든 Spawned 뒤라 팀원 코드가 이미 잰 값.
+        /// 1 mm 넘게 다를 때만 쓴다 (ZeroGAim.Changed). roll 0 이면 처음 값으로 되돌린다
+        /// </summary>
+        private void SyncAim(float roll)
+        {
+            if (aimField == null || cameraController == null)
+                return;
+
+            if (!aimReady)
+            {
+                aimBase = (Vector3)aimField.GetValue(cameraController);
+                aimNow = aimBase;
+                aimReady = true;
+
+                if (HasInputAuthority)
+                    Debug.Log($"[ZeroGMovement] 공격 조준 기준 칸 찾음 — 처음 높이 {aimBase.y:0.00} m · 뒤집히면 몸 가운데 {bodyCenterHeight:0.00} m 를 중심으로 돌림 (17e ZG106)");
+            }
+
+            Vector3 next = ZeroGAim.Offset(aimBase, bodyCenterHeight, roll);
+
+            if (!ZeroGAim.Changed(aimNow, next))
+                return;
+
+            aimField.SetValue(cameraController, next);
+            aimNow = next;
         }
 
         // ═════════════════════════════════════════════════════════════

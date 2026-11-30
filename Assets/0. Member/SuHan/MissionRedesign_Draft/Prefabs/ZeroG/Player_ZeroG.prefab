@@ -93,6 +93,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1265554726670306911, guid: 36eaf6db234c47649a9aad19fe7fb7cd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 221905919364080838}
+    - targetCorrespondingSourceObject: {fileID: 1265554726670306911, guid: 36eaf6db234c47649a9aad19fe7fb7cd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6637605016988655151}
   m_SourcePrefab: {fileID: 100100000, guid: 36eaf6db234c47649a9aad19fe7fb7cd, type: 3}
 --- !u!4 &2031597836301963400 stripped
 Transform:
@@ -172,6 +175,18 @@ MonoBehaviour:
   cameraPivot: {fileID: 5242557724362249011}
   bodyCenterHeight: 0.7
   bobAmplitude: 0.04
+--- !u!114 &6637605016988655151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3951355357701677781}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de99378710f5d2e47abcd55b4779903c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.GasVoicePitchSender
 --- !u!4 &5242557724362249011 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8036499726057783225, guid: 36eaf6db234c47649a9aad19fe7fb7cd, type: 3}

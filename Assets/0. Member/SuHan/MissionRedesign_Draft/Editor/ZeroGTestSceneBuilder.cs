@@ -23,6 +23,7 @@ using UnityEngine.SceneManagement;
 ///  (verification.md 4장 43). 이 메뉴는 장치 프리팹을 다시 만들지 않고 놓기만 한다. 팀원 원본 프리팹 · 씬은 바꾸지 않는다.
 ///  5) (17b) 씬에 무중력 사건 관리자(ZeroGEventManager + 화면 ZeroGEventView), 시작 위치는 바닥 — 평소 중력으로 시작, F2 = 바로 시작
 ///  6) (17c) 두 변형에 화면 돌리기(ZeroGCameraRoll) — 받침대 = 팀원 카메라 코드의 Camera Pivot 칸
+///  7) (17e) 관리자 오브젝트는 4~12 설치와 같은 공통 단계 ZeroGInstaller.EnsureManager 로 (ZG105). 테스트 방은 상자 천장이 있어 천장 막은 놓지 않는다
 /// [근거] 17a 명세 ZG7 · ZG12 · ZG17 · ZG18 · ZG20 · ZG21 · ZG32 ~ ZG35, 17b 명세 ZG59 · ZG60 · ZG62 · ZG63, 17c 명세 ZG79
 /// </summary>
 public static class ZeroGTestSceneBuilder
@@ -390,11 +391,7 @@ public static class ZeroGTestSceneBuilder
 
         // (17b) 무중력 사건 관리자 + 화면 — 씬에 놓인 네트워크 오브젝트 (16a 암전 관리자와 같은 방식, ZG62).
         // 판 길이 = 500 (이 씬엔 GameTimer 없음) · 첫 대기 120 그대로 — 가만히 두면 2분 뒤 실제처럼 온다. 암전 관리자는 없다 (피하기 없이 뽑음)
-        GameObject eventObject = new GameObject("ZeroGEventManager");
-        eventObject.transform.SetParent(networkRoot, false);
-        eventObject.AddComponent<NetworkObject>();
-        eventObject.AddComponent<ZeroGEventManager>();
-        eventObject.AddComponent<ZeroGEventView>();
+        ZeroGInstaller.EnsureManager(networkRoot, out _);   // 17e: 4~12 설치와 같은 모양 (ZG105)
 
         // 북쪽 벽에 장치 3개 — 방 가운데(시작 위치)를 바라보게. 프리팹을 다시 만들지 않고 놓기만 한다 (verification.md 4장 43)
         Quaternion faceCenter = Quaternion.LookRotation(Vector3.back);
