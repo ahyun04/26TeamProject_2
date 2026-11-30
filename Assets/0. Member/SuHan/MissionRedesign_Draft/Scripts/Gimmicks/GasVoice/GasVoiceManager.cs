@@ -33,6 +33,8 @@ namespace TrustNoOne.Gimmicks
     /// [근거] 기획서 2장 · 3장 · 6장, 18a 명세 GV2 · GV7 · GV8 · GV11 · GV14 ~ GV17
     /// [18b 목소리] 헬륨 배수 · 전환 시간 칸을 둔다 — 보내는 쪽 부품(GasVoicePitchSender)과 혼자 들어 보기(GasVoiceMonitor)가 읽는다.
     ///  씬 오브젝트 칸이라 모든 PC 가 같은 값 (18b 명세 GV21 · GV23)
+    ///  (테스트 후 추가 ①-2) "툭툭 끊김" → 창 · 파형 맞추기 · 찾는 범위 · 섞는 양 칸 + 슬라이더 — Play 중에 바꾸면 바로 적용 (GV35 ~ GV39).
+    ///  보내는 쪽 처리라 말하는 사람 PC 의 값이 쓰인다 (에디터 Play 중 바꾼 값은 그 PC 에만 — 정한 숫자는 기본값으로 옮겨 다시 빌드)
     /// </summary>
     public class GasVoiceManager : NetworkBehaviour
     {
@@ -41,12 +43,6 @@ namespace TrustNoOne.Gimmicks
 
         // GV15: 플레이어 · 배관 목록을 다시 찾는 간격(초) — 위치 판정은 매 틱
         private const float RefreshSeconds = 1f;
-
-        /// <summary>18b GV20: 음높이 처리 창 (초) — 질문 1 소리 시안과 같은 값</summary>
-        public const float PitchWindowSeconds = 0.04f;
-
-        /// <summary>18b GV22: 관리자가 없을 때 쓰는 전환 시간 (초)</summary>
-        public const float DefaultGlideSeconds = 0.3f;
 
         /// <summary>씬의 관리자 (없으면 null) — 화면 · 테스트 패널 · 18b 목소리 부품이 찾는다</summary>
         public static GasVoiceManager Instance { get; private set; }
@@ -76,10 +72,28 @@ namespace TrustNoOne.Gimmicks
 
         [Header("목소리 변조 (기획서 3 · 5장 — 18b 질문 1 B)")]
         [Tooltip("변조 중 음높이 배수 — 1.5 = +7 반음 (헬륨). 1 · 2 · 3단계 모두 같은 높이 (기획서 3장 표 효과 문장이 같음). 0.5 ~ 2.5 로 묶음")]
-        [SerializeField] private float heliumPitchRatio = 1.5f;
+        [Range(VoicePitchShifter.MinRatio, VoicePitchShifter.MaxRatio)]
+        [SerializeField] private float heliumPitchRatio = VoicePitchSettings.DefaultRatio;
 
         [Tooltip("변조가 시작 · 끝날 때 원래 ↔ 헬륨 목소리로 옮겨 가는 시간(초) — 뚝 끊기는 소리 방지 (Claude 제안)")]
-        [SerializeField] private float pitchGlideSeconds = DefaultGlideSeconds;
+        [Range(0f, 2f)]
+        [SerializeField] private float pitchGlideSeconds = VoicePitchSettings.DefaultGlideSeconds;
+
+        [Header("목소리 변조 — 끊김 조절 (테스트 후 추가 ①-2 · Play 중 바로 적용)")]
+        [Tooltip("창 길이(초) — 두 읽기 바늘이 한 바퀴 도는 지연. 길면 이어 붙이는 횟수가 줄고 메아리 느낌이 는다. 0.04 = 18b 처음 값")]
+        [Range(0.01f, 0.2f)]
+        [SerializeField] private float pitchWindowSeconds = VoicePitchSettings.DefaultWindowSeconds;
+
+        [Tooltip("파형 맞춰 이어 붙이기 — 바늘이 건너뛸 때 다른 바늘과 파형이 가장 잘 맞는 자리로 (끊김 줄이기). 끄면 18b 처음 방식")]
+        [SerializeField] private bool pitchAlignSplice = true;
+
+        [Tooltip("맞출 자리 찾는 범위(초, ±) — 낮은 목소리(한 주기가 긴 소리)까지 맞추려면 길게. 길수록 계산이 늘어남")]
+        [Range(0.002f, 0.03f)]
+        [SerializeField] private float pitchAlignSearchSeconds = VoicePitchSettings.DefaultSearchSeconds;
+
+        [Tooltip("바꾼 소리 섞는 양 — 1 = 헬륨 목소리만, 1 보다 작으면 원래 목소리를 조금 남김 (끊김이 덜 들리지만 헬륨 느낌도 약해짐)")]
+        [Range(0f, 1f)]
+        [SerializeField] private float pitchMix = VoicePitchSettings.DefaultMix;
 
         /// <summary>변조 중인 사람만 (회복하면 지움) — 모든 PC 에 복제</summary>
         [Networked, Capacity(MaxPlayers)]
@@ -107,6 +121,17 @@ namespace TrustNoOne.Gimmicks
 
         /// <summary>18b GV22: 전환 시간 (초)</summary>
         public float PitchGlideSeconds => pitchGlideSeconds;
+
+        /// <summary>(테스트 후 추가 ①-2 — GV35 ~ GV38) 조절 칸 묶음 (범위 묶기 포함) — 보내는 부품 · 들어 보기가 매 프레임 읽는다</summary>
+        public VoicePitchSettings PitchSettings => new VoicePitchSettings
+        {
+            Ratio = heliumPitchRatio,
+            GlideSeconds = pitchGlideSeconds,
+            WindowSeconds = pitchWindowSeconds,
+            AlignSplice = pitchAlignSplice,
+            SearchSeconds = pitchAlignSearchSeconds,
+            Mix = pitchMix,
+        }.Sanitized();
 
         /// <summary>지금 시각 (모든 PC 같은 흐름 — GV14)</summary>
         public float Now => (float)Runner.SimulationTime;

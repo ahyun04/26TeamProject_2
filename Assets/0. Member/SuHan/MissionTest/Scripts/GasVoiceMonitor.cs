@@ -7,7 +7,9 @@ using UnityEngine;
 ///  F1 (피폭 1회) · 배관 피폭과 같이 써서 피폭 → 헬륨 목소리 → 시간이 끝나 복구를 혼자 듣는다.
 /// [이유] 질문 3 A — 혼자 씬에는 음성 연결(FusionVoiceClient)이 없어 팀원 Recorder 가 녹음하지 않는다. 실제 보이스 채팅 경로는 18c 2인에서 확인.
 ///  가스 피폭 관리자 오브젝트에 혼자 씬 메뉴(`SuHan/Install Gas Voice To Solo Test`)만 붙인다 — 4~12 설치(Ensure)에는 넣지 않는다.
-/// [근거] 18b 명세 GV29 ~ GV32
+/// [테스트 후 추가 ①-2] 관리자 조절 칸(창 · 맞추기 · 찾는 범위 · 전환 · 섞는 양)을 그대로 쓰고, Play 중에 바뀌면 처리를 새로 만든다 —
+///  "툭툭 끊김"을 혼자 귀로 맞춰 보는 곳 (18b 명세 GV37)
+/// [근거] 18b 명세 GV29 ~ GV32 · GV37
 /// </summary>
 [RequireComponent(typeof(AudioSource))]
 public class GasVoiceMonitor : MonoBehaviour
@@ -22,7 +24,7 @@ public class GasVoiceMonitor : MonoBehaviour
     private volatile VoicePitchShifter shifter;   // 켜져 있을 때만 — 소리 스레드가 실제 채널 수로 만든다
     private int shifterChannels;
     private int outputRate;
-    private float glideSeconds;
+    private VoicePitchSettings settings = VoicePitchSettings.Default;   // 소리 스레드가 처리를 만들 때 쓰는 값 (메인 스레드가 바꾼 뒤 처리를 비움)
     private volatile bool running;
     private string device;
     private bool lastModulated;
@@ -33,6 +35,9 @@ public class GasVoiceMonitor : MonoBehaviour
 
     /// <summary>표시용 — 지금 목표 배수</summary>
     public float TargetRatio => lastRatio;
+
+    /// <summary>표시용 — 지금 처리의 조절 값</summary>
+    public VoicePitchSettings Settings => settings;
 
     /// <summary>표시용 — 마이크 이름 (꺼져 있으면 null)</summary>
     public string Device => device;
@@ -76,8 +81,26 @@ public class GasVoiceMonitor : MonoBehaviour
         bool modulated = manager != null && manager.Object != null && manager.Object.IsValid
                          && manager.TryGetStatus(manager.Runner.LocalPlayer, out _);
         float ratio = VoicePitchShifter.TargetFor(modulated, manager != null ? manager.HeliumPitchRatio : 1f);
-        shifter?.SetTarget(ratio);
         lastRatio = ratio;
+
+        // GV37: 창 · 맞추기 · 찾는 범위 · 전환이 바뀌면 처리를 비움 → 소리 스레드가 새 값으로 다시 만든다
+        VoicePitchSettings now = manager != null ? manager.PitchSettings : VoicePitchSettings.Default;
+
+        if (VoicePitchSettings.NeedsRebuild(settings, now))
+        {
+            settings = now;
+            shifter = null;
+            Debug.Log($"[GasVoiceMonitor] 들어 보기 조절 바뀜 — {now.Describe()}");
+        }
+
+        settings = now;
+        VoicePitchShifter current = shifter;
+
+        if (current != null)
+        {
+            current.SetTarget(ratio);
+            current.SetMix(now.Mix);
+        }
 
         if (modulated != lastModulated)
         {
@@ -100,11 +123,11 @@ public class GasVoiceMonitor : MonoBehaviour
         // 1초 고리 녹음 — 소리 필터(OnAudioFilterRead)는 출력 주파수 · 출력 채널로 불린다 (처리기는 거기서 채널 수를 보고 만든다)
         source.clip = Microphone.Start(device, true, 1, outputRate);
         GasVoiceManager manager = GasVoiceManager.Instance;
-        glideSeconds = manager != null ? manager.PitchGlideSeconds : GasVoiceManager.DefaultGlideSeconds;
+        settings = manager != null ? manager.PitchSettings : VoicePitchSettings.Default;
         shifter = null;
         lastModulated = false;
         running = true;
-        Debug.Log($"[GasVoiceMonitor] 들어 보기 켜짐 — 마이크 \"{device}\" · {outputRate} Hz (헤드폰으로)");
+        Debug.Log($"[GasVoiceMonitor] 들어 보기 켜짐 — 마이크 \"{device}\" · {outputRate} Hz · {settings.Describe()} (헤드폰으로)");
     }
 
     private void Stop(string why)
@@ -130,7 +153,7 @@ public class GasVoiceMonitor : MonoBehaviour
 
         if (current == null || shifterChannels != channels)
         {
-            current = new VoicePitchShifter(outputRate, channels, GasVoiceManager.PitchWindowSeconds, glideSeconds);
+            current = new VoicePitchShifter(outputRate, channels, settings);
             current.SetTarget(lastRatio);
             shifterChannels = channels;
             shifter = current;

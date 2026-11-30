@@ -25,6 +25,7 @@ using UnityEngine;
 /// [무중력 두 줄 — 17e ZG108] 사건 단계 · 남은 초 / 내 몸: 평소 · 무중력 이동 · 뒤집힘 · 떠오를 높이 · 공격 조준 높이. 씬에 무중력 관리자가 없으면 그리지 않는다.
 /// [가스 피폭 한 줄 — 18a GV17] 나: 없음 / k단계 · 남은 시간 · 피폭 횟수 + (호스트) 가스 속 연속 시간. 씬에 가스 피폭 관리자가 없으면 그리지 않는다.
 /// [목소리 들어 보기 한 줄 — 18b GV31] 혼자 들어 보기(F11 — GasVoiceMonitor)가 씬에 있을 때만: 꺼짐 (헤드폰) / 켜짐 · 헬륨 1.50배 · 마이크 이름.
+///  (테스트 후 추가 ①-2 — GV39) 그 아래 회색으로 조절 값: 배수 · 창 · 맞추기 · 섞는 양 · 전환 (관리자 Inspector 를 Play 중에 바꾸면 바로 바뀜).
 /// </summary>
 public class MissionDebugOverlay : MonoBehaviour
 {
@@ -130,6 +131,10 @@ public class MissionDebugOverlay : MonoBehaviour
             builder.AppendLine("목소리 들어 보기 (F11): 꺼짐 — 헤드폰을 쓰고 켜기");
         else
             builder.AppendLine($"목소리 들어 보기 (F11): <color=#96E65A>켜짐</color> · {(monitor.TargetRatio != 1f ? $"헬륨 {monitor.TargetRatio:0.00}배" : "원래 목소리")} · 마이크 \"{monitor.Device}\"");
+
+        // GV39: 조절 값 (관리자 칸 — Play 중 바꾸면 바로)
+        VoicePitchSettings pitch = gas.PitchSettings;
+        builder.AppendLine($"<color=#AAAAAA>목소리 조절: 배수 {VoicePitchShifter.TargetFor(true, pitch.Ratio):0.00} · {pitch.Describe()}</color>");
     }
 
     private static bool TryGetZeroG(out ZeroGEventManager zeroG)
