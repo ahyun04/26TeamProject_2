@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45872d2c2bc9c9e4ab469c3193ff71dd, type: 3}
+  m_Name: SurfaceLook_Facility
+  m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.SurfaceLookProfile
+  surfaceOn: 1
+  look: 0
+  paint:
+    metal: 0.2
+    smooth: 0.75
+    normal: 0.12
+    grime: 0
+    scratch: 0
+    rough: 0.25
+    cavity: 0.3
+  used:
+    metal: 0.2
+    smooth: 0.5
+    normal: 0.8
+    grime: 0.45
+    scratch: 0.55
+    rough: 0.5
+    cavity: 0.6
+  worn:
+    metal: 0.3
+    smooth: 0.45
+    normal: 1.3
+    grime: 0.9
+    scratch: 1
+    rough: 0.7
+    cavity: 0.8
+  tiling: 0.5
+  macroScale: 0.15
+  reflectionProbes: 0
+  probeCell: 12
+  probeResolution: 128
+  floorMaterial: {fileID: 2100000, guid: 955d717fb66b4ac4ab870d678eaf852b, type: 2}
+  wallMaterial: {fileID: 2100000, guid: 04fb85ae2ed068c4593414d363d98808, type: 2}
+  ceilingMaterial: {fileID: 2100000, guid: 38c3b9ff28b534048a6b0105c3ddb1f4, type: 2}

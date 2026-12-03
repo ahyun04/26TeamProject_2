@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TrustNoOne.Gimmicks;
 using TrustNoOne.Missions;
 using UnityEditor;
 using UnityEngine;
@@ -245,4 +246,50 @@ public static class Map412MissionInstaller
 
         Debug.Log($"[Map412MissionInstaller] {result} — 멀티 테스트 전에 SuHan/Build Full Game (Windows) 로 다시 빌드하세요.");
     }
+
+    /// <summary>
+    /// 19a ML6: 4~12 에 분위기 조명(B 봉쇄된 시설)을 넣고 저장한다 — 천장 등 21개를 아래로 비추는 스포트 · 그림자로 바꾸고, 환경광 · 안개 ·
+    /// 내 후처리 볼륨을 놓는다. 미션 · 무중력 · 암전 · 다른 라이트는 건드리지 않는다. 다시 실행해도 안전 (설정 파일 값을 다시 넣음).
+    /// URP 공유 설정은 읽기만 해서 경고 (19a 명세 1-3 — 사용자가 넣음).
+    /// </summary>
+    [MenuItem("SuHan/Apply Mood Lighting To 4~12")]
+    public static void ApplyMoodLighting()
+    {
+        if (!MissionMapInstaller.TryOpenScene(Spec, out Scene scene))
+            return;
+
+        Transform root = MissionMapInstaller.FindOrCreateRoot(scene);
+        string result = MoodLightingInstaller.Apply(scene, root);
+        MissionMapInstaller.SaveScene(scene);
+
+        Debug.Log($"[Map412MissionInstaller] {result}");
+    }
+
+    /// <summary>
+    /// 19b SB9: 4~12 의 ithappy 바닥 · 벽 · 천장 "Color" 칸을 내 표면 재질 (설정 파일의 지금 느낌 — 기본 P 깨끗한 칠) 로 바꾸고,
+    /// 바닥 위 격자 칸마다 반사 프로브를 놓고 저장한다. 다른 모델 · 라이트 · 미션은 건드리지 않는다. 다시 실행해도 안전 (프로브는 다시 놓음).
+    /// 설정 파일 surfaceOn 을 끄고 돌리면 원래 재질로 되돌린다. SSAO 는 공유 렌더러라 읽기만 해서 경고 (19b 명세 SB13 — 사용자가 넣음).
+    /// </summary>
+    [MenuItem("SuHan/Apply Surface Look To 4~12")]
+    public static void ApplySurfaceLook()
+    {
+        if (!MissionMapInstaller.TryOpenScene(Spec, out Scene scene))
+            return;
+
+        Transform root = MissionMapInstaller.FindOrCreateRoot(scene);
+        string result = SurfaceLookInstaller.Apply(scene, root);
+        MissionMapInstaller.SaveScene(scene);
+
+        Debug.Log($"[Map412MissionInstaller] {result}");
+    }
+
+    // 19b SB12: 느낌만 바꾸기 — 재질 3개 숫자만 다시 쓴다 (씬을 열거나 저장하지 않음 · Play 중에도 바로 바뀜)
+    [MenuItem("SuHan/Surface Look/P 깨끗한 칠")]
+    public static void SurfaceLookPaint() => Debug.Log("[Map412MissionInstaller] " + SurfaceLookInstaller.SetLook(SurfaceLook.Paint));
+
+    [MenuItem("SuHan/Surface Look/B 조금 쓴 시설")]
+    public static void SurfaceLookUsed() => Debug.Log("[Map412MissionInstaller] " + SurfaceLookInstaller.SetLook(SurfaceLook.Used));
+
+    [MenuItem("SuHan/Surface Look/C 오래 쓴 시설")]
+    public static void SurfaceLookWorn() => Debug.Log("[Map412MissionInstaller] " + SurfaceLookInstaller.SetLook(SurfaceLook.Worn));
 }
