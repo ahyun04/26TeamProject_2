@@ -27,31 +27,67 @@ public class GestureWheelGraphicComponent : MaskableGraphic
         return Mathf.FloorToInt(angle / (360f / slotCount));
     }
 
-    protected override void OnPopulateMesh(VertexHelper mesh) //텍스처 확대 없이 해상도에 맞춰 분할 원 그리기
+    protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear();
         float outer = Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * 0.5f;
         float inner = outer * innerRadiusRatio;
+        float ringWidth = outer - inner;
+        if (ringWidth <= 0.01f || slotCount < 2) return;
+
         Vector2 center = rectTransform.rect.center;
-        float section = 360f / slotCount;
-        const int steps = 16; //각 구역 곡선의 분할 수
+        float section = 2f * Mathf.PI / slotCount;
+        const float gap = 0.7f * Mathf.Deg2Rad;
+        const int steps = 16;
         for (int slot = 0; slot < slotCount; slot++)
         {
-            Color fill = slot == selectedSlot ? selectedColor : slot == 0 ? color : emptyColor;
-            for (int step = 0; step < steps; step++)
+            bool selected = slot == selectedSlot;
+            Color32 fill = selected ? selectedColor : slot == 0 ? color : emptyColor;
+            Color32 edge = selected
+                ? new Color32(129, 215, 255, 255)
+                : new Color32(102, 129, 153, 220);
+            float stroke = Mathf.Min(ringWidth * 0.18f, Mathf.Clamp(outer * 0.011f, 1.25f, 2.5f) * (selected ? 1.45f : 1f));
+            float a = slot * section - section * 0.5f + gap;
+            float b = a + section - 2f * gap;
+            float innerInset = Mathf.Min((b - a) * 0.2f, Mathf.Asin(Mathf.Clamp01(stroke / (inner + stroke))));
+            float outerInset = Mathf.Min((b - a) * 0.2f, Mathf.Asin(Mathf.Clamp01(stroke / (outer - stroke))));
+
+            // The inset stays inside this slot, so adjacent edges never overlap or alter the hit area.
+            int first = mesh.currentVertCount;
+            for (int step = 0; step <= steps; step++)
             {
-                float a = (slot * section - section * 0.5f + 0.7f + (section - 1.4f) * step / steps) * Mathf.Deg2Rad;
-                float b = (slot * section - section * 0.5f + 0.7f + (section - 1.4f) * (step + 1) / steps) * Mathf.Deg2Rad;
-                Vector2 directionA = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
-                Vector2 directionB = new Vector2(Mathf.Sin(b), Mathf.Cos(b));
-                int start = mesh.currentVertCount;
-                mesh.AddVert(center + directionA * inner, fill, Vector2.zero);
-                mesh.AddVert(center + directionA * outer, fill, Vector2.zero);
-                mesh.AddVert(center + directionB * outer, fill, Vector2.zero);
-                mesh.AddVert(center + directionB * inner, fill, Vector2.zero);
-                mesh.AddTriangle(start, start + 1, start + 2);
-                mesh.AddTriangle(start, start + 2, start + 3);
+                float t = (float)step / steps;
+                float angle = Mathf.Lerp(a, b, t);
+                Vector2 direction = directionAt(angle);
+                Vector2 innerPoint = center + directionAt(Mathf.Lerp(a + innerInset, b - innerInset, t)) * (inner + stroke);
+                Vector2 outerPoint = center + directionAt(Mathf.Lerp(a + outerInset, b - outerInset, t)) * (outer - stroke);
+                mesh.AddVert(center + direction * inner, edge, Vector2.zero);
+                mesh.AddVert(innerPoint, edge, Vector2.zero);
+                mesh.AddVert(outerPoint, edge, Vector2.zero);
+                mesh.AddVert(center + direction * outer, edge, Vector2.zero);
+                mesh.AddVert(innerPoint, fill, Vector2.zero);
+                mesh.AddVert(outerPoint, fill, Vector2.zero);
+                if (step == 0) continue;
+
+                int prev = mesh.currentVertCount - 12;
+                int next = prev + 6;
+                addQuad(mesh, prev, prev + 1, next + 1, next); // Inner arc.
+                addQuad(mesh, prev + 2, prev + 3, next + 3, next + 2); // Outer arc.
+                addQuad(mesh, prev + 4, prev + 5, next + 5, next + 4); // Sector fill.
             }
+
+            // Cap the two radial edges without putting a second translucent layer over the fill.
+            addQuad(mesh, first, first + 3, first + 2, first + 1);
+            int last = first + steps * 6;
+            addQuad(mesh, last, last + 1, last + 2, last + 3);
         }
+    }
+
+    private static Vector2 directionAt(float angle) => new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
+
+    private static void addQuad(VertexHelper mesh, int a, int b, int c, int d)
+    {
+        mesh.AddTriangle(a, b, c);
+        mesh.AddTriangle(a, c, d);
     }
 }
