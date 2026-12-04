@@ -36,14 +36,14 @@ namespace TrustNoOne.Gimmicks
         [Tooltip("단색 환경광. 낮출수록 등 사이가 어둡고 대비가 강해진다 (기본 밝은 회색에서 20% 낮춘 0.256 · 0.272 · 0.304)")]
         public Color ambientColor = new Color(MoodLightingRules.DefaultAmbientR, MoodLightingRules.DefaultAmbientG, MoodLightingRules.DefaultAmbientB);
 
-        [Header("안개 (먼 곳을 어둠에 묻음)")]
-        [Tooltip("안개 켜기 (기본 끔 — 먼 곳까지 또렷하게)")]
+        [Header("안개 (밝은 회청색 공기 — 19d 테스트 후 ML25)")]
+        [Tooltip("안개 켜기 (기본 켬). Play 중에는 Lighting 창 → Environment → Other Settings → Fog 로 바로 맞춰 보고 여기에 옮긴 뒤 메뉴를 다시 돌린다")]
         public bool fog = MoodLightingRules.DefaultFogOn;
 
-        [Tooltip("안개 색")]
+        [Tooltip("안개 색 (기본 밝은 회청색 0.55 · 0.60 · 0.66 = 8C99A8 — 어두운 색이면 먼 곳이 검게 묻힘)")]
         public Color fogColor = new Color(MoodLightingRules.DefaultFogR, MoodLightingRules.DefaultFogG, MoodLightingRules.DefaultFogB);
 
-        [Tooltip("안개 진하기 (지수제곱, 기본 0.025)")]
+        [Tooltip("안개 진하기 (지수제곱, 기본 0.035 — 10 m 12% · 20 m 39% 덮음)")]
         public float fogDensity = MoodLightingRules.DefaultFogDensity;
 
         [Header("천장 조명판 (등 위 천장판을 빛 테두리 판으로 — ①-3)")]

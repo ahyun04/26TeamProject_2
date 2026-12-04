@@ -82,10 +82,14 @@ namespace TrustNoOne.Gimmicks
         public const float DefaultShadowStrength = 1f;
         /// <summary>환경광 — 밝은 회색에서 20% 낮춤 (ML23, 처음 0.32 · 0.34 · 0.38 — 그림자 속이 너무 밝았음)</summary>
         public const float DefaultAmbientR = 0.256f, DefaultAmbientG = 0.272f, DefaultAmbientB = 0.304f;
-        /// <summary>안개 — 기본 끔 (먼 곳까지 또렷하게). 켤 때 쓸 진하기 · 색</summary>
-        public const bool DefaultFogOn = false;
-        public const float DefaultFogDensity = 0.025f;
-        public const float DefaultFogR = 0.02f, DefaultFogG = 0.035f, DefaultFogB = 0.05f;
+        /// <summary>
+        /// 안개 — (19d 테스트 후 ML25) 기본 켬 · 밝은 회청색 공기. 처음 값 (끔 · 0.025 · 거의 검은 남색 0.02 · 0.035 · 0.05) 은
+        /// 방 안 10 m 에서 6% 만 덮고 색이 어두워 보이지 않았다. 0.035 지수제곱 = 10 m 12% · 20 m 39% · 30 m 67% 덮음
+        /// (사용자 "추가로 fog도 넣어달라고 했는데" → 질문 → "B로 하자"). 색은 환경광 · 회색 반사 가로 색 (0.55) 근처 — 밝은 시설
+        /// </summary>
+        public const bool DefaultFogOn = true;
+        public const float DefaultFogDensity = 0.035f;
+        public const float DefaultFogR = 0.55f, DefaultFogG = 0.60f, DefaultFogB = 0.66f;
 
         // ── URP 권장 (명세 1-3 — 사용자가 넣는 공유 값) ──
         /// <summary>물체당 추가 라이트 (Forward 최대 8 — 넓은 바닥이 등 4개 넘게 받을 때 빛이 빠지지 않게)</summary>
