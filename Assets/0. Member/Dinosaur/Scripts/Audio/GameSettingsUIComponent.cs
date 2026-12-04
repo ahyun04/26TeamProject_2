@@ -190,8 +190,7 @@ public class GameSettingsUIComponent : MonoBehaviour
     private void LateUpdate() //기존 방 메뉴와 설정 버튼 표시 협력
     {
         bool canShowButton = !isOpen && !gameSettingsOpen && !SessionDisconnectUIComponent.IsOpen && !GameResultFeedbackComponent.blocksPlayerInput && !isGameEnded() &&
-            (sceneName == "Main" || sceneName == "Lobby" ||
-             (sceneName == "StandBy" && LobbyRoomUI.Instance != null));
+            (sceneName == "Main" || sceneName == "Lobby");
         if (openButton.gameObject.activeSelf != canShowButton) openButton.gameObject.SetActive(canShowButton);
         bool levelPopupOpen = LevelRewardPopupUI.IsOpen; //레벨 보상 팝업이 열려 있는 동안 커서 해제
         if (isOpen || gameSettingsOpen || levelPopupOpen)

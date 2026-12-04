@@ -16,20 +16,49 @@ public class LobbyMirrorComponent : MonoBehaviour
     private Camera reflectionCamera; //이 PC의 로컬 플레이어만 위한 반사 카메라
     private RenderTexture reflectionTexture; //씬 종료 때 해제할 반사 영상
     private MaterialPropertyBlock properties; //공유 재질을 유지한 채 현재 영상만 연결
-    private float nextRenderTime; // Next update while visible.
+    private double nextRenderTime;
+    private double lastRenderInterval;
+    private Camera lastSource;
+    private Vector3 lastViewPosition;
+    private Quaternion lastViewRotation;
 
     private void LateUpdate() //로컬 카메라의 이동 및 시점 회전 이후 거울 갱신
     {
         Transform listener = PlayerCameraController.LocalListenerTransform;
-        if (surface == null || listener == null || !listener.TryGetComponent(out Camera source) ||
-            !source.isActiveAndEnabled || Vector3.Dot(listener.position - transform.position, transform.forward) <= 0.05f ||
-            Time.unscaledTime < nextRenderTime)
+        if (surface == null || !surface.enabled || listener == null ||
+            !listener.TryGetComponent(out Camera source) || !source.isActiveAndEnabled ||
+            Vector3.Dot(listener.position - transform.position, transform.forward) <= 0.05f)
+        {
+            lastSource = null;
             return;
+        }
 
         GeometryUtility.CalculateFrustumPlanes(source, frustum);
-        if (!GeometryUtility.TestPlanesAABB(frustum, surface.bounds)) return;
+        if (!GeometryUtility.TestPlanesAABB(frustum, surface.bounds))
+        {
+            lastSource = null;
+            return;
+        }
+
+        // Static view uses the authored budget; follow camera movement at up to 60 Hz.
+        // Never schedule catch-up renders after a stall or while the mirror is off screen.
+        bool entering = lastSource != source;
+        bool moving = entering || (listener.position - lastViewPosition).sqrMagnitude > 0.000001f ||
+            Quaternion.Angle(listener.rotation, lastViewRotation) > 0.075f;
+        lastSource = source;
+        lastViewPosition = listener.position;
+        lastViewRotation = listener.rotation;
+        double now = Time.unscaledTimeAsDouble;
+        float idleRate = Mathf.Clamp(framesPerSecond, 1f, 60f);
+        double interval = 1d / (moving ? Mathf.Min(60f, idleRate * 2f) : idleRate);
+        if (entering || interval < lastRenderInterval)
+            nextRenderTime = System.Math.Min(nextRenderTime, now);
+        if (now + 0.0001d < nextRenderTime)
+            return;
+
         renderReflection(source);
-        nextRenderTime = Time.unscaledTime + 1f / framesPerSecond;
+        nextRenderTime = System.Math.Max(now, nextRenderTime + interval);
+        lastRenderInterval = interval;
     }
 
     private void renderReflection(Camera source) //거울 뒤에 반사된 시점을 놓고 거울 앞쪽 공간만 촬영
@@ -44,11 +73,22 @@ public class LobbyMirrorComponent : MonoBehaviour
             reflectionCamera.stereoTargetEye = StereoTargetEyeMask.None;
             properties = new MaterialPropertyBlock();
         }
-        int width = Mathf.Max(64, Mathf.RoundToInt(textureHeight * source.aspect));
-        if (reflectionTexture == null || reflectionTexture.width != width || reflectionTexture.height != textureHeight)
+        // Full-view projective UVs: keep density tied to the screen, not distance to the glass.
+        // Bucket the height and reuse the same texture while the camera moves.
+        int minimumHeight = Mathf.Max(64, textureHeight);
+        int height = Mathf.Clamp(Mathf.RoundToInt(source.pixelHeight / 128f) * 64,
+            minimumHeight, Mathf.Max(minimumHeight, 640));
+        int width = Mathf.Max(64, Mathf.RoundToInt(height * source.aspect));
+        if (reflectionTexture == null || reflectionTexture.width != width || reflectionTexture.height != height)
         {
             releaseTexture();
-            reflectionTexture = new RenderTexture(width, textureHeight, 24) { name = "Lobby mirror reflection" };
+            reflectionTexture = new RenderTexture(width, height, 24)
+            {
+                name = "Lobby mirror reflection",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                antiAliasing = 1
+            };
             reflectionCamera.targetTexture = reflectionTexture;
         }
 
@@ -124,6 +164,8 @@ public class LobbyMirrorComponent : MonoBehaviour
         releaseTexture();
         if (reflectionCamera != null) Destroy(reflectionCamera.gameObject);
         reflectionCamera = null;
-        nextRenderTime = 0f;
+        nextRenderTime = 0d;
+        lastRenderInterval = 0d;
+        lastSource = null;
     }
 }

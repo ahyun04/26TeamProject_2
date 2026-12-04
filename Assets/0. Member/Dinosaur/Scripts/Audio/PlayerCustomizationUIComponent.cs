@@ -293,7 +293,7 @@ public class PlayerCustomizationUIComponent : MonoBehaviour
             !RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, pointer.position, pointer.pressEventCamera, out Vector2 current) ||
             !RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, pointer.position - pointer.delta, pointer.pressEventCamera, out Vector2 previous))
             return;
-        setPreviewYaw(previewYaw - (current.x - previous.x) / rect.rect.width * previewDragDegreesPerWidth);
+        setPreviewYaw(previewYaw + (current.x - previous.x) / rect.rect.width * previewDragDegreesPerWidth);
     }
 
     private void setPreviewYaw(float degrees) //캐릭터 기준으로 미리보기 카메라와 조명 회전

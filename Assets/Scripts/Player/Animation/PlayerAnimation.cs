@@ -26,6 +26,8 @@ public class PlayerAnimation : NetworkBehaviour
     internal bool isGesturePlaying => Object != null && Object.IsValid && !gestureTimer.ExpiredOrNotRunning(Runner); //중복 요청과 실행 중 메뉴 열기 차단
     internal bool canSelectGesture => Object != null && Object.IsValid && HasInputAuthority && canPlayGesture() && !isGesturePlaying; //본인의 선택 가능 상태
 
+    private int recentGestureId; // Only a host-approved local gesture can replace the shortcut.
+    private float gestureRequestPendingUntil;
     private PlayerHealth health; //플레이어 생존 상태
     private PlayerItemController items; //기존 네트워크 아이템 장착 상태
     private PlayerLookVisualComponent lookVisual; //시선과 분리된 모델 방향의 이동 애니메이션
@@ -147,6 +149,8 @@ public class PlayerAnimation : NetworkBehaviour
 
         if (Input.GetKeyDown(KeyCode.Z) && canSelectGesture)
             GameAudio.showGestureWheel(this);
+        else if (Input.GetKeyDown(KeyCode.X) && recentGestureId != 0)
+            requestGesture(recentGestureId);
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
@@ -162,7 +166,9 @@ public class PlayerAnimation : NetworkBehaviour
 
     internal void requestGesture(int gestureId) //선택창이 확정한 제스처를 기존 플레이어 RPC로 전달
     {
-        if (canSelectGesture && gestureClip(gestureId) != null) RPC_RequestGesture(gestureId);
+        if (!canSelectGesture || Time.unscaledTime < gestureRequestPendingUntil || gestureClip(gestureId) == null) return;
+        gestureRequestPendingUntil = Time.unscaledTime + 0.5f;
+        RPC_RequestGesture(gestureId);
     }
 
     public override void FixedUpdateNetwork() //사망·스턴·시작·종료 때 남아 있는 실행 상태 정리
@@ -180,7 +186,12 @@ public class PlayerAnimation : NetworkBehaviour
 
     private void playApprovedGesture() //승인된 제스처를 각 클라이언트에서 한 번 재생
     {
-        if (!canPlayGesture()) return;
+        if (!canPlayGesture() || gestureClip(approvedGestureId) == null) return;
+        if (HasInputAuthority)
+        {
+            recentGestureId = approvedGestureId;
+            gestureRequestPendingUntil = 0f;
+        }
         holdResumeTime = Mathf.Max(holdResumeTime, Time.time + 0.25f);
         if (holdLayerIndex >= 0) animator.SetLayerWeight(holdLayerIndex, 0f);
         if (approvedGestureId == ThumbsUpGesture)
