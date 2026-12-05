@@ -164,13 +164,15 @@ public static class Map412MissionInstaller
         KillerBlackoutInstaller.Ensure(root, out bool blackoutCreated, out _, out _);
         // 무중력 (17e ZG105 — 관리자 · 생성기 칸 · 천장 막. 있으면 숫자를 덮지 않고 천장 막은 다시 잼)
         string zeroG = ZeroGInstaller.Install(scene, root);
+        // 가스 피폭 → 목소리 변조 관리자 (18 플레이 테스트 후 ③ GV41 — 있으면 숫자를 덮지 않음)
+        string gasVoice = GasVoiceInstaller.InstallTo412Scene(root);
 
         // 저장할 때 Fusion 이 씬 오브젝트의 정렬 키를 굽는다 (호스트 · 손님이 같은 오브젝트로 짝을 맞추는 번호)
         MissionMapInstaller.SaveScene(scene);
 
         Debug.Log($"[Map412MissionInstaller] 완료 — 풀에 새 미션 {poolAdded}개 추가, 새 장치 {placedNow.Count}개 놓음 · {skipped}개 이미 있어 건너뜀, " +
                   $"MissionManager {(managerCreated ? "새로 만듦" : "있음")}, PlayerHealthActorGate {(gateCreated ? "새로 만듦" : "있음")}, " +
-                  $"선반 {shelvesBlocked}개 막음, NavMesh {(navMeshBaked ? "구움" : "실패")}, 겹침 경고 {overlaps}개, 미션 목록 {listsSetUp}개 설정, 옛 고정 청소기 {(oldVacuumRemoved ? "지움" : "없음")}, 선반 방 바닥 구역 {(shelfRoomZoneRemoved ? "지움" : "없음")}, 아이템 자리: {itemSpots}, 암전 관리자 {(blackoutCreated ? "새로 만듦" : "있음")}, {zeroG}. 멀티 테스트 전에는 SuHan/Build Full Game (Windows) 로 다시 빌드하세요.");
+                  $"선반 {shelvesBlocked}개 막음, NavMesh {(navMeshBaked ? "구움" : "실패")}, 겹침 경고 {overlaps}개, 미션 목록 {listsSetUp}개 설정, 옛 고정 청소기 {(oldVacuumRemoved ? "지움" : "없음")}, 선반 방 바닥 구역 {(shelfRoomZoneRemoved ? "지움" : "없음")}, 아이템 자리: {itemSpots}, 암전 관리자 {(blackoutCreated ? "새로 만듦" : "있음")}, {zeroG}, {gasVoice}. 멀티 테스트 전에는 SuHan/Build Full Game (Windows) 로 다시 빌드하세요.");
     }
 
     /// <summary>선반 방 바닥 구역 상자를 지운다 (12b IS22 — 선반 방은 선반 칸에만). 지웠으면 true.</summary>
@@ -228,6 +230,24 @@ public static class Map412MissionInstaller
         MissionMapInstaller.SaveScene(scene);
 
         Debug.Log($"[Map412MissionInstaller] 암전 관리자 {(created ? "새로 만듦" : "있음")} · 팔 칸 {(armsFilled ? "채움" : "그대로")} · 시야 재질 칸 {(visionFilled ? "채움" : "그대로")} — 멀티 테스트 전에 SuHan/Build Full Game (Windows) 로 다시 빌드하세요.");
+    }
+
+    /// <summary>
+    /// (18 플레이 테스트 후 ③ — GV40) 4~12 씬에 가스 피폭 관리자(판정 + 화면)만 놓고 저장한다 — 누수를 맞아도 목소리가 바뀌지 않던 원인
+    /// (4~12 에 관리자가 없어 피폭 판정이 없었음). 미션 장치 · NavMesh · 선반 · 아이템 자리는 건드리지 않는다.
+    /// 다시 실행해도 안전 (이미 있으면 없는 컴포넌트만 · 숫자 칸 그대로). 저장할 때 Fusion 이 새 씬 오브젝트의 정렬 키를 굽는다.
+    /// </summary>
+    [MenuItem("SuHan/Install Gas Voice To 4~12")]
+    public static void InstallGasVoice()
+    {
+        if (!MissionMapInstaller.TryOpenScene(Spec, out Scene scene))
+            return;
+
+        Transform root = MissionMapInstaller.FindOrCreateRoot(scene);
+        string result = GasVoiceInstaller.InstallTo412Scene(root);
+        MissionMapInstaller.SaveScene(scene);
+
+        Debug.Log($"[Map412MissionInstaller] {result} — 멀티 테스트 전에 SuHan/Build Full Game (Windows) 로 다시 빌드하세요.");
     }
 
     /// <summary>

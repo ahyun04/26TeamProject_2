@@ -34,12 +34,17 @@ namespace TrustNoOne.Missions
         /// </summary>
         protected override void OnHoldReached(PlayerRef actor)
         {
+            // [진단]
+            Debug.Log($"[AntennaStation][진단] 호스트: 준비 완료 (끝까지 돌림) — {actor} · 이제 같은 사람이 고정 버튼을 좌클릭해야 완료", this);
         }
 
         /// <summary>고정 버튼: 준비 완료 + 돌린 본인일 때만 완료. 그 밖(준비 전, 다른 사람)은 조용히 무시.</summary>
         protected override void OnPartPressed(PlayerRef actor, int partIndex)
         {
             base.OnPartPressed(actor, partIndex);
+
+            // [진단]
+            Debug.Log($"[AntennaStation][진단] 호스트: 고정 버튼 받음 — 누른 사람 {actor} · 부품 {partIndex} · 준비 완료 {HoldReached} · 조작자 {Operator} · 완료 {Completed} → {(partIndex != LockButtonPart || Completed ? "무시(부품 번호 · 이미 완료)" : !HoldReached ? "무시(아직 준비 전 — 먼저 F 로 끝까지 돌려야 함)" : Operator != actor ? "무시(돌린 사람과 다름)" : "완료 처리")}", this);
 
             if (partIndex != LockButtonPart || Completed)
                 return;
@@ -54,12 +59,85 @@ namespace TrustNoOne.Missions
         {
             base.OnStationSpawned();
             UpdateUI();
+
+            // [진단]
+            Debug.Log($"[AntennaStation][진단] 스폰 — 호스트 {HasStateAuthority} · 위치 {transform.position} · 콜라이더 {DiagColliders()}", this);
         }
 
         protected override void OnStationRender()
         {
             base.OnStationRender();
             UpdateUI();
+            DiagLogStateChange();
+        }
+
+        // ═════════ [진단] 안테나 미션 원인 찾기용 — 원인 확정 뒤 이 아래 진단 부분을 모두 지움 ═════════
+
+        private string diagLastState;
+
+        protected override bool CanBeginHoldPart(PlayerRef actor, int part)
+        {
+            Debug.Log($"[AntennaStation][진단] 호스트: F 누름 요청 받음 — {actor} · 부품 {part} · 검사 결과: {DiagStartBlockReason(actor, false)} · 거리 {DiagDistance(actor)}", this);
+            return base.CanBeginHoldPart(actor, part);
+        }
+
+        protected override void OnOperationStarted(PlayerRef actor)
+        {
+            base.OnOperationStarted(actor);
+            Debug.Log($"[AntennaStation][진단] 호스트: 돌리기 시작 — {actor}", this);
+        }
+
+        protected override void OnOperationCanceled(PlayerRef actor)
+        {
+            base.OnOperationCanceled(actor);
+            Debug.Log($"[AntennaStation][진단] 호스트: 취소됨 (처음부터) — {actor} · 계속 검사: {DiagStartBlockReason(actor, true)} · 거리 {DiagDistance(actor)}", this);
+        }
+
+        // 각 PC: 상태가 바뀔 때만 한 줄
+        private void DiagLogStateChange()
+        {
+            if (Object == null || !Object.IsValid)
+                return;
+
+            string state = $"조작자 {Operator} · 준비 완료 {HoldReached} · 완료 {Completed} · 콜라이더 {DiagColliders()}";
+
+            if (state == diagLastState)
+                return;
+
+            diagLastState = state;
+            Debug.Log($"[AntennaStation][진단] 이 PC({Runner.LocalPlayer}) 상태 바뀜 — {state}", this);
+        }
+
+        // 각 PC: 가까이(4m) 있을 때 F 누름 · 뗌 · 좌클릭 순간에 내 조준 대상을 적는다
+        private void Update()
+        {
+            if (Object == null || !Object.IsValid || Runner == null)
+                return;
+
+            bool fDown = Input.GetKeyDown(KeyCode.F);
+            bool fUp = Input.GetKeyUp(KeyCode.F);
+            bool click = Input.GetMouseButtonDown(0);
+
+            if (!fDown && !fUp && !click)
+                return;
+
+            if (!Runner.TryGetPlayerObject(Runner.LocalPlayer, out NetworkObject me) || me == null)
+                return;
+
+            float distance = Vector3.Distance(me.transform.position, transform.position);
+
+            if (distance > 4f)
+                return;
+
+            PlayerTargetDetector detector = me.GetComponent<PlayerTargetDetector>();
+            ITargetable target = detector != null ? detector.CurrentTarget : null;
+            string targetText = target == null ? "없음" : target is Component c ? $"{target.GetType().Name}({c.name})" : target.GetType().Name;
+
+            LockdownProtocol.Networking.KillManager combat = me.GetComponent<LockdownProtocol.Networking.KillManager>();
+            bool weaponClick = combat != null && combat.usesWeaponAttackInput();
+
+            string key = fDown ? "F 누름" : fUp ? "F 뗌" : "좌클릭";
+            Debug.Log($"[AntennaStation][진단] 이 PC({Runner.LocalPlayer}) {key} — 조준 대상 {targetText} · 거리 {distance:0.00}m · 진행 {HoldProgress01:0.00} · 무기 공격 좌클릭 {weaponClick} · 콜라이더 {DiagColliders()}", this);
         }
 
         private void UpdateUI()

@@ -84,6 +84,10 @@ namespace TrustNoOne.Gimmicks
         [Range(0f, 1f)]
         public float reflectionIntensity = MoodLightingRules.DefaultReflectionIntensity;
 
+        [Header("미션 화면 안개 (19d 테스트 후 ML26)")]
+        [Tooltip("켜면 미션 장치의 월드 공간 화면 (글자 · 게이지) 이 내 카메라와의 거리만큼 안개 식대로 흐려진다. UI 셰이더는 장면 안개를 받지 않아서. 끄면 메뉴가 부품을 뺀다")]
+        public bool screenFog = MoodLightingRules.DefaultScreenFog;
+
         /// <summary>바로잡은 먼지 숫자</summary>
         public MoodDustValues DustValues =>
             MoodLightingRules.SanitizeDust(new MoodDustValues(dustCount, dustSizeMin, dustSizeMax, dustAlpha, dustSpeed));

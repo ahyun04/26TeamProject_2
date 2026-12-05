@@ -26,7 +26,8 @@ using UnityEngine.SceneManagement;
 ///     점 그림 · 재질은 코드로 만들어 내 폴더에 둔다 (없을 때만 — 그림은 규칙 DotAlpha). 끄면 묶음을 끔
 ///  9) (19d 테스트 후 ML24) 회색 반사: 씬 반사를 Custom 으로 · 코드로 만든 회색 큐브맵 MoodReflection_Gray (없을 때만) · 설정 파일 세기.
 ///     반사 프로브 (19b) 를 뺀 뒤 바닥 · 벽 광택을 돌려준다. 바꾸기 전 값은 로그 · 끄면 Unity 기본 (하늘 · 1)
-/// [근거] 19a 명세 ML6 ~ ML13 · 1-1 · 1-3 · ①-2 ML15 ~ ML17 · ①-3 ML18 ~ ML22 · 19c 명세 SC14 (걷어낸 띠 빛 묶음 지우기) · SD1 ~ SD10 (먼지) · 19d 명세 SM3 (이름 머리) · ML24 · SM12 (회색 반사)
+/// 10) (19d 테스트 후 ML26) 미션 화면 안개: 내 루트에 MoodScreenFog 부품 — 미션 장치의 월드 공간 화면을 거리만큼 흐리게. 끄면 부품을 뺀다
+/// [근거] 19a 명세 ML6 ~ ML13 · 1-1 · 1-3 · ①-2 ML15 ~ ML17 · ①-3 ML18 ~ ML22 · 19c 명세 SC14 (걷어낸 띠 빛 묶음 지우기) · SD1 ~ SD10 (먼지) · 19d 명세 SM3 (이름 머리) · ML24 · SM12 (회색 반사) · ML26 · SM15 (미션 화면 안개)
 /// </summary>
 public static class MoodLightingInstaller
 {
@@ -107,6 +108,7 @@ public static class MoodLightingInstaller
         RenderSettings.fogColor = profile.fogColor;
         RenderSettings.fogDensity = Mathf.Max(0f, profile.fogDensity);
         string reflection = ApplyReflection(profile);
+        string screenFog = ApplyScreenFog(root, profile.screenFog);
 
         EnsureVolumeObject(root, volumeProfile);
         string panels = PlacePanels(scene, root, ceilingLights, profile);
@@ -116,7 +118,24 @@ public static class MoodLightingInstaller
         foreach (string w in warnings)
             Debug.LogWarning("[MoodLightingInstaller] " + w);
 
-        return MoodLightingRules.Describe(changed, kept, warnings.Count) + " · " + panels + " · " + dust + " · " + reflection;
+        return MoodLightingRules.Describe(changed, kept, warnings.Count) + " · " + panels + " · " + dust + " · " + reflection + " · " + screenFog;
+    }
+
+    // (ML26) 미션 화면 안개 부품: 내 루트에 하나 (있으면 그대로) / 끄면 뺀다. 화면 찾기 · 흐리기는 Play 중 부품이 한다
+    private static string ApplyScreenFog(Transform root, bool on)
+    {
+        MoodScreenFog fog = root.GetComponent<MoodScreenFog>();
+        if (on && fog == null)
+        {
+            root.gameObject.AddComponent<MoodScreenFog>();
+            Debug.Log("[MoodLightingInstaller] 미션 화면 안개 부품 붙임");
+        }
+        else if (!on && fog != null)
+        {
+            Object.DestroyImmediate(fog);
+            Debug.Log("[MoodLightingInstaller] 미션 화면 안개 부품 뺌");
+        }
+        return MoodLightingRules.DescribeScreenFog(on);
     }
 
     // (ML24) 씬 반사: 켬 → Custom · 회색 큐브맵 · 설정 세기 / 끔 → Unity 기본 (하늘 · 1). 바꾸기 전 값은 로그 (팀원 씬 값)

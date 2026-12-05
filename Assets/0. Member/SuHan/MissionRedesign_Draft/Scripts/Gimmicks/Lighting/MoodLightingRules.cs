@@ -287,6 +287,52 @@ namespace TrustNoOne.Gimmicks
         /// <summary>반사 세기 바로잡기: 0 ~ 1 · NaN → 0</summary>
         public static float SanitizeReflectionIntensity(float v) => float.IsNaN(v) ? 0f : Math.Max(0f, Math.Min(1f, v));
 
+        // ── (19d 테스트 후 ML26) 미션 화면 안개 — 월드 공간 UI (Canvas · 글자) 는 셰이더가 장면 안개를 계산하지 않아 멀리서도 또렷했다 ──
+        /// <summary>미션 화면 안개 켬 (기본)</summary>
+        public const bool DefaultScreenFog = true;
+        /// <summary>미션 화면을 다시 찾는 간격 (초) — 판 중에 생기는 장치도 잡게</summary>
+        public const float ScreenFogRescanSeconds = 2f;
+
+        /// <summary>
+        /// 거리 distance (m) 에서 안개가 덮는 양 0 ~ 1 — Unity 안개 식과 같음. fogMode = UnityEngine.FogMode 값
+        /// (1 선형: (거리 - 시작) / (끝 - 시작) · 2 지수: 1 - e^-(진하기·거리) · 3 지수제곱: 1 - e^-(진하기·거리)²). 모르는 방식 · NaN · 음수 → 0
+        /// </summary>
+        public static float FogAmount(int fogMode, float density, float start, float end, float distance)
+        {
+            if (float.IsNaN(distance) || distance <= 0f)
+                return 0f;
+            float amount;
+            switch (fogMode)
+            {
+                case 1:
+                    if (float.IsNaN(start) || float.IsNaN(end) || end <= start)
+                        return 0f;
+                    amount = (distance - start) / (end - start);
+                    break;
+                case 2:
+                    if (float.IsNaN(density) || density <= 0f)
+                        return 0f;
+                    amount = 1f - (float)Math.Exp(-density * distance);
+                    break;
+                case 3:
+                    if (float.IsNaN(density) || density <= 0f)
+                        return 0f;
+                    float k = density * distance;
+                    amount = 1f - (float)Math.Exp(-k * k);
+                    break;
+                default:
+                    return 0f;
+            }
+            return Math.Max(0f, Math.Min(1f, amount));
+        }
+
+        /// <summary>화면 투명도 = 1 - 안개 양 (화면이 안개 낀 기계 쪽으로 사라짐). NaN → 1 (또렷하게)</summary>
+        public static float ScreenFogAlpha(float fogAmount) =>
+            float.IsNaN(fogAmount) ? 1f : Math.Max(0f, Math.Min(1f, 1f - fogAmount));
+
+        /// <summary>미션 화면 안개 결과 한 줄</summary>
+        public static string DescribeScreenFog(bool on) => on ? "미션 화면 안개" : "미션 화면 안개 끔";
+
         /// <summary>회색 반사 결과 한 줄</summary>
         public static string DescribeReflection(bool on, float intensity) =>
             on ? $"회색 반사 {intensity.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}" : "회색 반사 끔 (하늘 반사 1)";

@@ -17,6 +17,9 @@ using Object = UnityEngine.Object;
 /// [18b] 같은 메뉴가 ① 관리자 오브젝트에 혼자 들어 보기(GasVoiceMonitor + AudioSource — 혼자 씬만, Ensure 에는 넣지 않음)
 ///  ② 내 변형 Player_ZeroG 뿌리(팀원 Recorder 가 있는 곳)에 보내는 부품 GasVoicePitchSender 를 없을 때만 붙인다 (EnsureSender — 18c 도 부른다).
 ///  [근거] 18b 명세 GV28 · GV32 (접근법 A — 사용자 결정)
+/// [플레이 테스트 후 ③] 4~12 설치 InstallTo412Scene — Ensure(관리자 + 화면) + EnsureSender. 들어 보기는 넣지 않는다 (GV32).
+///  메뉴 `SuHan/Install Gas Voice To 4~12` 와 `SuHan/Apply Missions To 4~12` 가 부른다 (Map412MissionInstaller).
+///  [근거] 18b 명세 GV40 · GV41 — 사용자 피드백 "누수 맞으면 목소리 변조가 안되" (4~12 에 관리자가 없어 피폭 판정이 없었음)
 /// </summary>
 public static class GasVoiceInstaller
 {
@@ -81,6 +84,18 @@ public static class GasVoiceInstaller
 
         string sender = EnsureSender();
         Debug.Log($"[GasVoiceInstaller] 변형 Player_ZeroG: 보내는 부품 {sender}");
+    }
+
+    /// <summary>
+    /// (플레이 테스트 후 ③ — GV40) 실제 맵(열려 있는 4~12)에 관리자를 놓는다 — 부모는 미션 뿌리(root, 암전 · 무중력 관리자와 같은 곳).
+    /// 혼자 들어 보기(GasVoiceMonitor)는 넣지 않는다 (GV32 — 실제 판에 테스트 마이크가 들어가지 않게). 저장은 부르는 쪽이 한다.
+    /// 돌려주는 값 = 로그 글자
+    /// </summary>
+    public static string InstallTo412Scene(Transform root)
+    {
+        GasVoiceManager manager = Ensure(root, out bool created);
+        string sender = EnsureSender();
+        return $"가스 피폭 관리자 {(created ? "새로 만듦" : "있음 (없는 컴포넌트만)")} · 부모 {(manager.transform.parent != null ? manager.transform.parent.name : "씬 맨 위")} · 변형 Player_ZeroG 보내는 부품 {sender}";
     }
 
     /// <summary>

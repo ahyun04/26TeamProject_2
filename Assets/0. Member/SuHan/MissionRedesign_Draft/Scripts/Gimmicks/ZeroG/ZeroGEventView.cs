@@ -13,7 +13,7 @@ namespace TrustNoOne.Gimmicks
     /// [근거] 2차 피드백 "경고 문구("5초 뒤에 무중력 상태에 들어갑니다") 뜬 후에 5초 카운트 다운" · "맵 시작 시간 하단에 … 게이지" —
     ///  17b 명세 ZG49 · ZG61 (자리 · 크기 · 색은 시안 Verification~/Plan17/mock17b_gauge.py · mock17b_warning.py 와 같은 숫자)
     ///  (17f) 경고 문구 · 카운트다운은 버튼을 밟은 사람 PC 만 (기획서 0장 "버튼을 밟은 플레이어에게만 … 다른 플레이어에게는 다른 공지 없이"),
-    ///  게이지는 무중력이 시작된 뒤 모두에게 (질문 2 A) — 17f 명세 ZG117 · ZG118 · ZG127 (시안 Verification~/Plan17/mock17f/mock17f_gauge.png)
+    ///  게이지는 무중력이 시작된 뒤 — (17 플레이 테스트 후 ②) 밟은 사람만 (ZG139 · 처음 질문 2 A "모두에게" 바뀜) — 17f 명세 ZG117 · ZG118 · ZG127 · ZG139
     /// </summary>
     [RequireComponent(typeof(ZeroGEventManager))]
     public class ZeroGEventView : MonoBehaviour
@@ -75,7 +75,7 @@ namespace TrustNoOne.Gimmicks
         {
             ZeroGState state = manager != null ? manager.Evaluate() : ZeroGState.Of(ZeroGPhase.None);
             bool warning = state.Phase == ZeroGPhase.Warning && manager.IsLocalPresser;   // 17f: 밟은 사람만 (ZG117)
-            bool gauge = ZeroGSchedule.UsesZeroGMovement(state.Phase);
+            bool gauge = ZeroGButtonRules.ShowsGauge(ZeroGSchedule.UsesZeroGMovement(state.Phase), manager != null && manager.IsLocalPresser);   // 밟은 사람만 (ZG139)
 
             if (!warning && !gauge)
             {

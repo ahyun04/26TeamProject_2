@@ -32304,6 +32304,111 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9c8db2c3057054d4cb3f1fba6708f312, type: 3}
   m_PrefabInstance: {fileID: 536686487}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &537235112
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 537235113}
+  - component: {fileID: 537235116}
+  - component: {fileID: 537235115}
+  - component: {fileID: 537235114}
+  m_Layer: 0
+  m_Name: GasVoiceManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &537235113
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 537235112}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1540527364}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &537235114
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 537235112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ce605a2073f7a24396ada52d02aeccc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.GasVoiceView
+  font: {fileID: 0}
+  sortingOrder: 4980
+  boxPosition: {x: 28, y: 156}
+  boxSize: {x: 300, y: 84}
+  boxColor: {r: 0.07058824, g: 0.11764706, b: 0.0627451, a: 0.92}
+  gasColor: {r: 0.5882353, g: 0.9019608, b: 0.3529412, a: 1}
+  title: "\uAC00\uC2A4 \uD53C\uD3ED \xB7 \uBAA9\uC18C\uB9AC \uBCC0\uC870"
+  statusFormat: "{0}\uB2E8\uACC4 \xB7 {1} \uB0A8\uC74C"
+  trackColor: {r: 0.23529412, g: 0.27450982, b: 0.23529412, a: 1}
+  vignetteColor: {r: 0.3529412, g: 0.6666667, b: 0.23529412, a: 1}
+  vignettePeak: 0.55
+  vignetteRise: 0.1
+  vignetteFade: 0.5
+--- !u!114 &537235115
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 537235112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11b730079235d484e81111962aa4de2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.GasVoiceManager
+  gasRadius: 2
+  gasHeightRange: 2
+  exposeSeconds: 2
+  stackWindowSeconds: 3
+  stage1Seconds: 30
+  stage2Seconds: 60
+  stage3Seconds: 90
+  heliumPitchRatio: 1.5
+  pitchGlideSeconds: 0.3
+  pitchWindowSeconds: 0.04
+  pitchAlignSplice: 1
+  pitchAlignSearchSeconds: 0.012
+  pitchMix: 1
+  _Statuses:
+    _items: []
+--- !u!114 &537235116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 537235112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 798541708
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 537235115}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1001 &548824846
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -127978,6 +128083,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1540527364}
+  - component: {fileID: 1540527365}
   m_Layer: 0
   m_Name: "Missions (\uC0C8 \uBBF8\uC158)"
   m_TagString: Untagged
@@ -128026,8 +128132,21 @@ Transform:
   - {fileID: 2069836944}
   - {fileID: 159953729}
   - {fileID: 246942060}
+  - {fileID: 537235113}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1540527365
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1540527363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6585feafa3ea224085bf3b4ad03bbab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.MoodScreenFog
 --- !u!1001 &1540744170
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -146058,6 +146177,57 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrustNoOne.Gimmicks.ZeroGButtonSpot
   visual: {fileID: 998538928}
+--- !u!1 &1789976774
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1789976776}
+  - component: {fileID: 1789976775}
+  m_Layer: 0
+  m_Name: "[\uD14C\uC2A4\uD2B8] MissionDebugOverlay"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1789976775
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1789976774}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7e35359953807349878732432d6d063, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MissionDebugOverlay
+  finalizeKey: 290
+  revealKey: 291
+  completeOtherTeamKey: 289
+  blackoutRestartKey: 285
+  zeroGStartKey: 283
+  gasExposeKey: 282
+  panelWidth: 540
+--- !u!4 &1789976776
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1789976774}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1796929796
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -172718,3 +172888,4 @@ SceneRoots:
   - {fileID: 1583383794}
   - {fileID: 1367835608}
   - {fileID: 1079113269}
+  - {fileID: 1789976776}

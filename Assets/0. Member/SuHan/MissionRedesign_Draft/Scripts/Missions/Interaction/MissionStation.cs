@@ -295,6 +295,51 @@ namespace TrustNoOne.Missions
             return true;
         }
 
+        // [진단] 안테나 미션 원인 찾기용 — 원인 확정 뒤 지움. TryBeginOperation 과 같은 순서로 검사해 처음 걸린 이유를 돌려준다
+        protected string DiagStartBlockReason(PlayerRef actor, bool continuing)
+        {
+            EnsureManager();
+
+            if (!HasStateAuthority) return "호스트 아님";
+            if (actor.IsNone) return "수행자 없음";
+            if (gate == null) return "gate 없음";
+            if (manager == null) return "manager 없음";
+            if (Completed) return "이미 완료(잠김)";
+            if (!Operator.IsNone && Operator != actor) return $"다른 사람이 사용 중({Operator})";
+
+            bool stateOk = continuing ? gate.CanContinue(Runner, actor) : gate.CanStart(Runner, actor);
+
+            if (!stateOk) return continuing ? "gate.CanContinue 거부(행동 불가)" : "gate.CanStart 거부(행동 불가 또는 다른 미션 사용 중으로 표시됨)";
+            if (!IsInRange(actor)) return $"범위 밖({DiagDistance(actor)} > {interactRange:0.00}m)";
+            if (!manager.HasActiveObjective(actor, completionEvent)) return $"활성 목표 없음(HasActiveObjective {completionEvent})";
+
+            return "통과";
+        }
+
+        // [진단] 플레이어 기준점과 거리 기준점 사이 거리
+        protected string DiagDistance(PlayerRef actor)
+        {
+            if (Runner == null || !Runner.TryGetPlayerObject(actor, out NetworkObject playerObject) || playerObject == null)
+                return "플레이어 오브젝트 없음";
+
+            Transform center = rangeCenter != null ? rangeCenter : transform;
+            return $"{Vector3.Distance(playerObject.transform.position, center.position):0.00}m";
+        }
+
+        // [진단] 이 PC 의 콜라이더 연출 상태
+        protected string DiagColliders()
+        {
+            if (interactionColliders == null || interactionColliders.Length == 0)
+                return "목록 없음";
+
+            var parts = new System.Text.StringBuilder();
+
+            foreach (Collider c in interactionColliders)
+                parts.Append(c == null ? "(빈칸) " : $"{c.name}:{(c.enabled && c.gameObject.activeInHierarchy ? "켬" : "끔")} ");
+
+            return $"{parts}(허용 {LocalInteractionAllowed})";
+        }
+
         /// <summary>사용을 취소한다 (범위 이탈·행동 불가·입력 취소). 하위 클래스가 진행 상태를 되돌릴 수 있게 훅을 부른다.</summary>
         protected void CancelOperation()
         {
