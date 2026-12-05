@@ -78,8 +78,11 @@ namespace TrustNoOne.Gimmicks
         public const float DefaultSpotAngle = 120f;
         /// <summary>안쪽 각 (°) — 여기까지는 가장 밝음. 70 (ML23, 처음 100)</summary>
         public const float DefaultInnerAngle = 70f;
-        /// <summary>그림자 진하기 — 1 (ML23, 처음 0.8)</summary>
-        public const float DefaultShadowStrength = 1f;
+        /// <summary>
+        /// 그림자 진하기 — 0.85 (19d 테스트 후 ML27). 처음 0.8 (ML16 — 등이 넓게 겹쳐 그림자가 약했음) → 1 (ML23 — 각 · 범위도 줄임)
+        /// → 플레이 테스트 "그림자가 조금 진하다" → 각 · 범위 · 환경광은 그대로 두고 진하기만 조금 낮춤 (사용자 "A로 하자")
+        /// </summary>
+        public const float DefaultShadowStrength = 0.85f;
         /// <summary>환경광 — 밝은 회색에서 20% 낮춤 (ML23, 처음 0.32 · 0.34 · 0.38 — 그림자 속이 너무 밝았음)</summary>
         public const float DefaultAmbientR = 0.256f, DefaultAmbientG = 0.272f, DefaultAmbientB = 0.304f;
         /// <summary>

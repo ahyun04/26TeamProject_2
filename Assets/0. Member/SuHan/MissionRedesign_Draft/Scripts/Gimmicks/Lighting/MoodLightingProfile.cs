@@ -28,7 +28,7 @@ namespace TrustNoOne.Gimmicks
         [Tooltip("안쪽 각 ° — 여기까지 가장 밝음, 바깥 각까지 서서히 어두워짐 (기본 70)")]
         public float innerSpotAngle = MoodLightingRules.DefaultInnerAngle;
 
-        [Tooltip("그림자 진하기 0 ~ 1 (기본 1)")]
+        [Tooltip("그림자 진하기 0 ~ 1 (기본 0.85). Play 중에는 Hierarchy 에서 Spot Light 를 모두 골라 Light → Shadows → Strength 로 맞춰 보고 여기에 옮긴 뒤 메뉴를 다시 돌린다")]
         [Range(0f, 1f)]
         public float shadowStrength = MoodLightingRules.DefaultShadowStrength;
 
