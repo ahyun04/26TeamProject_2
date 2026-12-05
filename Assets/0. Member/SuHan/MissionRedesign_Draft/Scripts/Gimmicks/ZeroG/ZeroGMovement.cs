@@ -25,8 +25,11 @@ namespace TrustNoOne.Gimmicks
     ///  무중력 이동 중에는 SimpleKCC 땅 붙이기를 끈다 — 뒤집혀 머리 쪽이 바닥에 닿으면 땅으로 보고 끌어내려 Ctrl 로 못 떨어지던 문제 (ZG101)
     ///  (17e) 공격 조준 기준: 팀원 카메라 코드는 처음 잰 눈 자리(발 위 1.3 m)에서 공격 · CCTV 눈 검사 광선을 쏜다 → 무중력 이동 중 매 틱
     ///  그 틱의 뒤집힌 각도로 돌린 눈 자리(180° 면 0.1 m — 화면 눈과 같음)로 바꾸고, 끝나면 처음 값으로 (ZeroGAim — 17e 질문 2 A · ZG106)
+    ///  (17 플레이 테스트 후) 시체: 무중력 동안 죽은 몸 · 바닥에 있던 시체가 캡슐을 켠 채 천천히 떠다니고(벽에 튕김), 되돌기 · 무중력 끝이면
+    ///  중력으로 떨어져 바닥에 닿으면 끈다 — 그때까지 팀원 이동 부품은 계속 꺼 둠. 움직이는 동안 캡슐 층 2 (ZeroGCorpse — ZG132 ~ ZG138.
+    ///  17a ZG14 "죽음 → 이동 정지" · 17c ZG76 "죽은 사람은 안 뜸" 이 무중력 동안은 바뀜)
     /// [근거] 17a 명세 ZG13 · ZG14 · ZG15 · ZG21, 17b 명세 ZG50 · ZG57 · ZG58 (17a ZG8 "팀원 이동 부품 꺼 둠" 바뀜, 진단 ZG64 는 ZG66 에서 지움),
-    ///  17c 명세 ZG68 · ZG71 · ZG72 · ZG76, 17d 명세 ZG81 · ZG83 ~ ZG86, 17e 명세 ZG106, 기획서 3 · 4 · 5 · 7장
+    ///  17c 명세 ZG68 · ZG71 · ZG72 · ZG76, 17d 명세 ZG81 · ZG83 ~ ZG86, 17e 명세 ZG106, 17f 명세 9장 ZG132 ~ ZG138 (시체 — 사용자 결정 B), 기획서 3 · 4 · 5 · 7장
     /// </summary>
     [DefaultExecutionOrder(-10)]
     [RequireComponent(typeof(SimpleKCC))]
@@ -57,6 +60,12 @@ namespace TrustNoOne.Gimmicks
         /// <summary>(17d 테스트 후) 떠오르기 동안 올라갈 거리(m) — 들어가는 틱에 재서 방 높이 가운데까지 (ZG91 · ZG92). 사람마다 다르고 되감아도 같음</summary>
         [Networked] private float riseHeight { get; set; }
 
+        /// <summary>(17 플레이 테스트 후) 시체 상태 — 없음 · 떠 있음 · 떨어지는 중 (ZG132). 되감아 다시 계산해도 같은 틱이면 같음</summary>
+        [Networked] private ZeroGCorpseState corpseState { get; set; }
+
+        /// <summary>(17 플레이 테스트 후) 떨어지는 중인 시간(초) — 3초가 넘으면 바닥이 아니어도 평소 시체로 (ZG136)</summary>
+        [Networked] private float corpseFall { get; set; }
+
         /// <summary>(17d) 발밑 훑기 캡슐을 줄이는 양(m) — 면에 붙어 있어도 훑기 시작에 겹치지 않고 잡히게 (Claude 제안 — 명세 6장 위험 3)</summary>
         private const float FloorProbeShrink = 0.02f;
 
@@ -67,6 +76,9 @@ namespace TrustNoOne.Gimmicks
 
         /// <summary>(17d 테스트 후) 평소 땅 붙이기 거리 — 생길 때 SimpleKCC 설정에서 읽어 둔다 (팀원 프리팹 값, 기본 0.25 m — ZG101)</summary>
         private float teamSnapDistance;
+
+        /// <summary>(17 플레이 테스트 후) 평소 캡슐 층 — 생길 때 SimpleKCC 설정에서 읽어 둔다 (팀원 프리팹 값 0 = Default). 시체가 움직이는 동안만 층 2 (ZG137)</summary>
+        private int teamColliderLayer;
 
         // (17e) 공격 조준 기준 — 팀원 카메라 코드의 비공개 칸 aimOffset 을 이름으로 찾아 실행 중에만 바꾼다 (팀원 파일 그대로 — ZG106).
         // ⚠️ 팀원이 칸 이름을 바꾸면 못 찾는다 → 경고 한 번, 아무것도 바꾸지 않음 (명세 6장 위험 2)
@@ -112,6 +124,9 @@ namespace TrustNoOne.Gimmicks
         /// <summary>(17e) 공격 조준 기준 높이 글자 — 테스트 표시용 (ZG108): "1.30 m" · "재기 전" · "칸 못 찾음"</summary>
         public string AimHeightLabel => aimField == null ? "칸 못 찾음" : !aimReady ? "재기 전" : $"{aimNow.y:0.00} m";
 
+        /// <summary>(17 플레이 테스트 후) 시체 상태 ([Networked] — 다른 사람 화면에서도 같음, ZG138)</summary>
+        public ZeroGCorpseState CorpseState => Object != null && Object.IsValid ? corpseState : ZeroGCorpseState.None;
+
         /// <summary>(17d) 흔들림을 보일까 — 무중력 이동 중이고 살아 있을 때 ([Networked] 값이라 다른 사람 화면에서도 같음 — ZG81 · ZG82)</summary>
         public bool FloatsNow => ZeroGActive && (health == null || !health.IsDead);
 
@@ -140,6 +155,7 @@ namespace TrustNoOne.Gimmicks
         {
             kcc = GetComponent<SimpleKCC>();
             teamSnapDistance = kcc.Settings != null ? kcc.Settings.SnapDistance : 0f;   // 17d 테스트 후 (ZG101)
+            teamColliderLayer = kcc.Settings != null ? kcc.Settings.ColliderLayer : 0;    // 17 플레이 테스트 후 (ZG137)
             health = GetComponent<PlayerHealth>();
             stamina = GetComponent<PlayerStamina>();
             teamMovement = GetComponent<PlayerMovement>();
@@ -188,7 +204,16 @@ namespace TrustNoOne.Gimmicks
 
             // 17b: 이 틱이 무중력 이동인가 — 사건 관리자의 단계 (모든 PC 가 같은 틱 시각으로 같은 답 — ZG57). 관리자가 없는 씬은 늘 평소 (ZG58)
             bool zeroG = ZeroGEventManager.UsesZeroGMovementNow(Runner);
-            SetTeamMovement(!zeroG);   // 평소 = 켬 → 이 틱에 팀원 부품이 돈다 (실행 순서 −10 이라 그보다 먼저 맞춤)
+            // (17 플레이 테스트 후) 시체가 떠 있거나 떨어지는 중이면 무중력이 끝나도 이 부품이 맡는다 — 팀원 부품은 죽은 몸을 그 자리에서 꺼 버려서 (ZG133)
+            bool corpseMoves = health != null && health.IsDead && corpseState != ZeroGCorpseState.None;
+            SetTeamMovement(!zeroG && !corpseMoves);   // 평소 = 켬 → 이 틱에 팀원 부품이 돈다 (실행 순서 −10 이라 그보다 먼저 맞춤)
+
+            // 살아 있는데 시체 상태가 남아 있으면 (대기실 되살아남 — DeathManager) 지운다 → 그리기에서 캡슐 층도 원래대로 (ZG137)
+            if (simulates && corpseState != ZeroGCorpseState.None && (health == null || !health.IsDead))
+            {
+                corpseState = ZeroGCorpseState.None;
+                corpseFall = 0f;
+            }
             SetGroundSnap(!zeroG);     // 17d 테스트 후: 무중력 이동 중 땅 붙이기 끔 (ZG101)
 
             // 17e: 공격 조준 기준 = 그 틱의 뒤집힌 눈 자리 (죽었거나 평소면 처음 값 — ZG106). 판정하는 PC(호스트 · 본인)만
@@ -201,6 +226,15 @@ namespace TrustNoOne.Gimmicks
 
                 if (simulates && zeroGActive)
                     Leave();
+
+                // (17 플레이 테스트 후) 무중력이 끝난 뒤 떨어지는 시체 — 바닥에 닿으면 끄고 다음 틱부터 팀원 몫 (ZG133)
+                if (corpseMoves)
+                {
+                    stamina?.updateStamina(default, false);
+
+                    if (simulates)
+                        StepCorpse(false, false);
+                }
 
                 return;   // 평소: 이동 · 시점 · 스태미나는 팀원 몫
             }
@@ -219,13 +253,9 @@ namespace TrustNoOne.Gimmicks
             {
                 stamina?.updateStamina(default, false);
 
+                // (17 플레이 테스트 후) 그 자리에 끄지 않고 떠다닌다 · 되돌기면 떨어진다 (ZG132 ~ ZG135 — 예전 "속도 0 · 끔" 은 17a ZG14)
                 if (simulates)
-                {
-                    velocity = Vector3.zero;
-                    blocked = Vector3.zero;
-                    floorTouch = 0f;   // 17d: 죽으면 세지 않음 (ZG85)
-                    kcc.SetActive(false);
-                }
+                    StepCorpse(true, falling);
 
                 return;
             }
@@ -457,6 +487,85 @@ namespace TrustNoOne.Gimmicks
 
             aimField.SetValue(cameraController, next);
             aimNow = next;
+        }
+
+        // ═════════════════════════════════════════════════════════════
+        //  17 플레이 테스트 후 — 무중력 시체 (ZG132 ~ ZG138)
+        // ═════════════════════════════════════════════════════════════
+
+        /// <summary>모든 PC: 시체 캡슐 층을 [Networked] 상태로 맞춘다 — 다른 사람 화면의 복제본은 틱 계산을 하지 않아서 (ZG137)</summary>
+        public override void Render()
+        {
+            if (kcc != null && health != null && Object != null && Object.IsValid)
+                SetCorpseLayer(corpseState != ZeroGCorpseState.None);
+        }
+
+        /// <summary>
+        /// 시체 한 틱 (판정하는 PC — 호스트 · 본인): 상태 넘기기(ZeroGCorpse.Next) → 없음이면 캡슐 끄고 층 되돌림 (예전과 같은 평소 시체),
+        /// 떠 있음이면 캡슐 켜고 중력 0 · 시작 속도 · 튕김 · 떠오르기 속도로 이동, 떨어지는 중이면 원래 중력 · 수평 0 으로 이동
+        /// </summary>
+        private void StepCorpse(bool zeroG, bool falls)
+        {
+            ZeroGCorpseState previous = corpseState;
+            ZeroGCorpseState state = ZeroGCorpse.Next(previous, true, zeroG, falls, kcc.IsGrounded, corpseFall);
+            corpseState = state;
+            floorTouch = 0f;   // 17d: 죽으면 발밑은 세지 않음 (ZG85)
+
+            if (state != previous && HasStateAuthority)
+                Debug.Log($"[ZeroGMovement] {name}: 시체 {ZeroGCorpse.Describe(previous)} → {ZeroGCorpse.Describe(state)} · 위치 {kcc.Position:F1} · 속도 {velocity.magnitude:0.00} m/s (ZG138)");
+
+            if (state == ZeroGCorpseState.None)
+            {
+                velocity = Vector3.zero;
+                blocked = Vector3.zero;
+                corpseFall = 0f;
+                kcc.SetActive(false);   // 팀원 이동 부품과 같은 평소 시체 (17a ZG14)
+                SetCorpseLayer(false);
+                return;
+            }
+
+            // 꺼진 몸은 SimpleKCC 보간이 바로 빠져나가 다른 화면에서 끊겨 보인다 (dll MoveInterpolated 첫 줄) → 켜서 살아 있을 때처럼 Move 로 옮긴다
+            if (!kcc.IsActive)
+                kcc.SetActive(true);
+
+            SetCorpseLayer(true);
+
+            if (state == ZeroGCorpseState.Floating)
+            {
+                kcc.SetGravity(0f);
+
+                if (previous != ZeroGCorpseState.Floating)
+                    velocity = ZeroGCorpse.StartVelocity(velocity, Object.Id.Raw);   // 살아 있던 관성 · 바닥 시체는 사람마다 정해진 방향 (ZG134)
+
+                Vector3 drift = ZeroGCorpse.Rebound(velocity, previous == ZeroGCorpseState.Floating ? blocked : Vector3.zero);   // ZG135
+                velocity = drift;
+
+                // 떠오르기 단계면 산 사람처럼 방 높이 가운데로 — 바닥에 있던 시체도 (사용자 결정 B · 17d ZG91 의 잰 높이)
+                Vector3 moved = drift + Vector3.up * ZeroGEventManager.RiseSpeedNow(Runner, riseHeight);
+                kcc.Move(moved);
+                blocked = ZeroGMotion.Blocked(moved, kcc.RealVelocity);
+                corpseFall = 0f;
+                return;
+            }
+
+            // 떨어지는 중 (ZG133 · ZG136): 원래 중력 · 수평 0 — 바닥에 닿거나 3초면 다음 틱에 없음
+            kcc.SetGravity(Physics.gravity.y);
+            velocity = Vector3.zero;
+            blocked = Vector3.zero;
+            corpseFall = previous == ZeroGCorpseState.Settling ? corpseFall + Runner.DeltaTime : 0f;
+            kcc.Move(Vector3.zero);
+        }
+
+        /// <summary>시체 캡슐 층: 움직이는 동안 2 (Ignore Raycast — 산 사람 · 공격 · CCTV 가 지나감), 아니면 팀원 프리팹 값. 다를 때만 바꾼다 (ZG137)</summary>
+        private void SetCorpseLayer(bool moving)
+        {
+            if (kcc.Settings == null)
+                return;
+
+            int layer = moving ? ZeroGCorpse.MovingLayer : teamColliderLayer;
+
+            if (kcc.Settings.ColliderLayer != layer)
+                kcc.SetColliderLayer(layer);
         }
 
         // ═════════════════════════════════════════════════════════════

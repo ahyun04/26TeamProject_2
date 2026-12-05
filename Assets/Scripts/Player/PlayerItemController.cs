@@ -187,6 +187,11 @@ public class PlayerItemController : NetworkBehaviour
 
         if (dropDown && CurrentItemObject != null)
         {
+            if (!TrustNoOne.Gimmicks.DropFloor.CanDrop(Runner.GetPhysicsScene(), transform)) //1층 바닥이 아닌 윗면에서는 내려놓지 않음
+            {
+                TrustNoOne.Gimmicks.DropFloor.ShowRefused();
+                return;
+            }
             RequestUnequipItem();
             return;
         }
@@ -401,6 +406,7 @@ public class PlayerItemController : NetworkBehaviour
     private void RPC_RequestUnequipItem()
     {
         if (health != null && !health.CanAct) return;
+        if (!TrustNoOne.Gimmicks.DropFloor.CanDrop(Runner.GetPhysicsScene(), transform)) return; //1층 바닥이 아닌 윗면
         DropCurrentItem();
     }
 
@@ -428,6 +434,7 @@ public class PlayerItemController : NetworkBehaviour
     {
         if (!HasStateAuthority) return;
 
+        Vector3 toFloor = TrustNoOne.Gimmicks.DropFloor.OffsetToFloor(Runner.GetPhysicsScene(), transform); //높은 윗면이면 가까운 1층으로
         for (int i = 0; i < SlotCount; i++)
         {
             NetworkObject slotObject = getSlot(i);
@@ -435,7 +442,7 @@ public class PlayerItemController : NetworkBehaviour
 
             ItemBase item = slotObject.GetComponentInChildren<ItemBase>(true);
             if (item != null)
-                item.Unequip(transform.right * (0.3f * i)); //같은 자리에 겹치지 않도록 살짝 띄운다
+                item.Unequip(toFloor + transform.right * (0.3f * i)); //같은 자리에 겹치지 않도록 살짝 띄운다
 
             setSlot(i, null);
         }

@@ -133,6 +133,15 @@ namespace TrustNoOne.Gimmicks
             return $"단체 미션 {completed}/{(required < 0 ? 0 : required)} · 기다림";
         }
 
+        /// <summary>
+        /// (17 플레이 테스트 후 ②) 남은 시간 게이지를 이 PC 에 그릴까 — 무중력 이동 단계(떠오르기 · 무중력 · 되돌기)이고 이 PC 가 버튼을 밟은 사람일 때만.
+        /// 피드백 "무중력 버튼 누르면 남은 시간 … 누른 사람만 보이게" · 사용자 "A로 하자" (ZG139 — 17f ZG117 "게이지는 모두에게" 바뀜)
+        /// </summary>
+        public static bool ShowsGauge(bool zeroGMovementPhase, bool isPresser)
+        {
+            return zeroGMovementPhase && isPresser;
+        }
+
         private static float NonNegative(float value)
         {
             return float.IsNaN(value) || value < 0f ? 0f : value;
