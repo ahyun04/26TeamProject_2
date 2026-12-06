@@ -5,6 +5,7 @@ using UnityEngine.UI;
 public class MainMenuUI : MonoBehaviour
 {
     [SerializeField] private Button startButton;
+    [SerializeField] private Button exitButton; // 게임 나가기
     [SerializeField] private NicknamePopupUI nicknamePopup;
     [SerializeField] private string lobbySceneName = "Lobby";
 
@@ -14,6 +15,8 @@ public class MainMenuUI : MonoBehaviour
     {
         if (startButton != null)
             startButton.onClick.AddListener(OnStartClicked);
+        if (exitButton != null)
+            exitButton.onClick.AddListener(OnExitClicked);
         if (nicknamePopup != null)
             nicknamePopup.Confirmed += LoadLobby;
     }
@@ -22,6 +25,8 @@ public class MainMenuUI : MonoBehaviour
     {
         if (startButton != null)
             startButton.onClick.RemoveListener(OnStartClicked);
+        if (exitButton != null)
+            exitButton.onClick.RemoveListener(OnExitClicked);
         if (nicknamePopup != null)
             nicknamePopup.Confirmed -= LoadLobby;
     }
@@ -37,6 +42,16 @@ public class MainMenuUI : MonoBehaviour
             Debug.LogWarning("[MainMenuUI] Nickname Popup이 연결되지 않아 바로 로비로 이동합니다.");
             LoadLobby();
         }
+    }
+
+    /// <summary>게임 나가기. 에디터에서는 재생을 멈추고, 빌드에서는 프로그램을 종료한다.</summary>
+    private void OnExitClicked()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     private void LoadLobby()
