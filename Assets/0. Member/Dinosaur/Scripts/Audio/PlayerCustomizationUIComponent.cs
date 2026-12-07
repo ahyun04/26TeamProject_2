@@ -8,6 +8,7 @@ using UnityEngine.UI;
 
 public class PlayerCustomizationUIComponent : MonoBehaviour
 {
+    [SerializeField] private Sprite accessoryLockSprite;
     [SerializeField] private GameObject[] selectionMarks; //현재 색상의 체크 표시
     [SerializeField] private Button[] colorButtons; //기존 팔레트 버튼
     [SerializeField] private TMP_Text statusText; //선택 제한과 대기 상태 안내
@@ -30,7 +31,7 @@ public class PlayerCustomizationUIComponent : MonoBehaviour
     [SerializeField, Min(1f)] private float previewDragDegreesPerWidth = 360f; //미리보기 너비만큼 드래그할 때 회전하는 각도
     [SerializeField] private Button closeButton; //미적용 변경을 취소하고 닫기
 
-    private readonly List<(int id, Button button, GameObject mark)> accessoryOptions = new(); //현재 카테고리의 장식과 체크 표시
+    private readonly List<(int id, Button button, GameObject mark, Image icon, float iconAlpha, Image lockIcon, TMP_Text unlockLabel, int rewardLevel)> accessoryOptions = new(); //현재 카테고리의 장식과 체크 표시
     private readonly List<TMP_Text> colorLabels = new(); //사용 중인 색상 표시
     private PlayerAppearanceSlot selectedSlot; //현재 선택한 카테고리
     private PlayerAppearanceSettingsComponent settings; //편집 중인 외형 데이터
@@ -93,6 +94,7 @@ public class PlayerCustomizationUIComponent : MonoBehaviour
     {
         settings = PlayerAppearance.settings;
         if (settings != null) settings.changed += refresh;
+        PlayerLevelService.changed += refresh;
         createPreview();
         showCategory(selectedSlot);
     }
@@ -181,12 +183,64 @@ public class PlayerCustomizationUIComponent : MonoBehaviour
     private void addAccessoryButton(PlayerAppearanceSlot slot, int id, string name, Sprite sprite) //공용 버튼에 이름과 그림 연결
     {
         Button button = Instantiate(accessoryButtonPrefab, accessoryContent); //장식 카드
-        button.transform.Find("Name").GetComponent<TMP_Text>().text = name;
+        TMP_Text nameLabel = button.transform.Find("Name").GetComponent<TMP_Text>();
+        nameLabel.text = name;
         Image icon = button.transform.Find("Icon").GetComponent<Image>(); //장식 원본 미리보기 그림
         if (sprite != null) icon.sprite = sprite;
-        button.onClick.AddListener(() => PlayerAppearance.select(slot, id));
+        LevelTable.tryGetRewardLevel(id, out int rewardLevel);
+        TMP_Text unlockLabel = rewardLevel > 0 ? createUnlockLabel(button, nameLabel) : null;
+        Image lockIcon = rewardLevel > 0 ? createLockIcon(button) : null;
+        button.onClick.AddListener(() =>
+        {
+            if (rewardLevel > 0 && PlayerLevelService.rewardState(rewardLevel) == LevelRewardState.Claimable)
+            {
+                if (canEdit) PlayerLevelService.tryClaim(rewardLevel);
+                return;
+            }
+            PlayerAppearance.select(slot, id);
+        });
         button.gameObject.SetActive(true);
-        accessoryOptions.Add((id, button, button.transform.Find("Selected").gameObject));
+        accessoryOptions.Add((id, button, button.transform.Find("Selected").gameObject, icon, icon.color.a, lockIcon, unlockLabel, rewardLevel));
+    }
+
+    private Image createLockIcon(Button button)
+    {
+        if (accessoryLockSprite == null) return null;
+        var visual = new GameObject("Accessory padlock", typeof(RectTransform), typeof(Image));
+        visual.layer = button.gameObject.layer;
+        visual.transform.SetParent(button.transform, false);
+        Image image = visual.GetComponent<Image>();
+        image.sprite = accessoryLockSprite;
+        image.preserveAspect = true;
+        image.color = new Color32(246, 250, 255, 255);
+        image.raycastTarget = false;
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -55f);
+        rect.sizeDelta = new Vector2(28f, 28f);
+        return image;
+    }
+
+    private static TMP_Text createUnlockLabel(Button button, TMP_Text source)
+    {
+        var textObject = new GameObject("Accessory reward state", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObject.layer = button.gameObject.layer;
+        textObject.transform.SetParent(button.transform, false);
+        RectTransform area = (RectTransform)textObject.transform;
+        area.anchorMin = new Vector2(0f, 1f);
+        area.anchorMax = Vector2.one;
+        area.anchoredPosition = new Vector2(0f, -79f);
+        area.sizeDelta = new Vector2(-8f, 17f);
+        TMP_Text label = textObject.GetComponent<TMP_Text>();
+        label.font = source.font;
+        label.fontSharedMaterial = source.fontSharedMaterial;
+        label.alignment = TextAlignmentOptions.Center;
+        label.fontSize = 15f;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 11f;
+        label.fontSizeMax = 15f;
+        label.raycastTarget = false;
+        return label;
     }
 
     private void refresh() //선택 강조, 점유 상태, 캐릭터 미리보기 갱신
@@ -206,8 +260,22 @@ public class PlayerCustomizationUIComponent : MonoBehaviour
         }
         foreach (var option in accessoryOptions)
         {
-            option.button.interactable = canEdit;
-            option.mark.SetActive(selection.get(selectedSlot) == option.id);
+            LevelRewardState rewardState = option.rewardLevel > 0 ? PlayerLevelService.rewardState(option.rewardLevel) : LevelRewardState.None;
+            bool unlocked = PlayerLevelService.isUnlocked(option.id);
+            bool locked = rewardState == LevelRewardState.Locked;
+            bool claimable = rewardState == LevelRewardState.Claimable;
+            option.button.interactable = canEdit && (unlocked || claimable);
+            if (option.lockIcon != null) option.lockIcon.gameObject.SetActive(locked);
+            option.mark.SetActive(unlocked && selection.get(selectedSlot) == option.id);
+            Color tint = option.icon.color;
+            tint.a = locked ? option.iconAlpha * 0.35f : option.iconAlpha;
+            option.icon.color = tint;
+            if (option.unlockLabel != null)
+            {
+                option.unlockLabel.text = locked ? $"Lv. {option.rewardLevel} 해금" : claimable ? "보상 받기" : string.Empty;
+                option.unlockLabel.color = locked ? new Color32(255, 238, 207, 255) : new Color32(255, 201, 84, 255);
+                option.unlockLabel.gameObject.SetActive(locked || claimable);
+            }
         }
         refreshStatus();
         if (previewVisual == null || (displayed.HasValue && displayed.Value.Equals(selection))) return;
@@ -310,6 +378,7 @@ public class PlayerCustomizationUIComponent : MonoBehaviour
 
     private void OnDisable() //페이지 전환 시 미리보기 리소스 해제
     {
+        PlayerLevelService.changed -= refresh;
         if (settings != null) settings.changed -= refresh;
         if (previewImage != null) previewImage.texture = null;
         if (previewCamera != null) previewCamera.targetTexture = null;
