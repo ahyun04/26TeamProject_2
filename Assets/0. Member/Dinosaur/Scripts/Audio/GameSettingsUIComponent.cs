@@ -30,6 +30,7 @@ public class GameSettingsUIComponent : MonoBehaviour
     [SerializeField] private Button soundTabButton; //사운드 탭 선택
     [SerializeField] private Button controlsTabButton; //조작키 탭 선택
     [SerializeField] private Sprite neutralTabSprite; //선택하지 않은 아이콘 탭의 배경
+    [SerializeField] private Sprite selectedTabSprite; //선택한 아이콘 탭의 배경 (비워 두면 단색 배경 + 테두리)
     [SerializeField] private GameObject soundPage; //음량과 송신 방식 페이지
     [SerializeField] private GameObject controlsPage; //현재 조작키 안내 페이지
     [SerializeField] private Button customizationTabButton; //캐릭터 색상 탭 선택
@@ -577,6 +578,13 @@ public class GameSettingsUIComponent : MonoBehaviour
     private void setTabSelected(Button button, bool selected) //선택 탭은 단색 배경과 한 겹 테두리로 표시
     {
         if (button == null || button.image == null) return;
+        if (selectedTabSprite != null)
+        {
+            button.image.sprite = selected ? selectedTabSprite : neutralTabSprite;
+            button.image.color = Color.white;
+            if (button.TryGetComponent(out Outline themedOutline)) themedOutline.enabled = false;
+            return;
+        }
         button.image.sprite = selected ? null : neutralTabSprite;
         button.image.color = selected ? new Color(0.055f, 0.12f, 0.18f) : Color.white;
         if (button.TryGetComponent(out Outline outline)) outline.enabled = selected;

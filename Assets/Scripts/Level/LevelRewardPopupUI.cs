@@ -98,9 +98,17 @@ public class LevelRewardPopupUI : MonoBehaviour
         if (prevButton != null) prevButton.interactable = viewLevel > 1;
         if (nextButton != null) nextButton.interactable = viewLevel < LevelTable.MaxLevel;
 
-        // 이미 지난 레벨은 칸을 가득 채우고, 아직 못 간 레벨은 현재 경험치 진행도를 보여준다
+        // 이미 지난 레벨은 칸을 가득 채우고, 바로 다음 레벨은 현재 경험치 진행도, 그 뒤 레벨은 빈 칸으로 보여준다
         if (progressFill != null)
-            progressFill.fillAmount = viewLevel <= PlayerLevelService.level ? 1f : PlayerLevelService.progress;
+        {
+            int level = PlayerLevelService.level;
+            progressFill.fillAmount = viewLevel <= level ? 1f : viewLevel == level + 1 ? PlayerLevelService.progress : 0f;
+            if (progressFill.type != Image.Type.Filled) // Sliced 게이지는 배경과 같은 틀로 그리도록 폭으로 채운다
+            {
+                progressFill.rectTransform.anchorMax = new Vector2(progressFill.fillAmount, 1f);
+                progressFill.enabled = progressFill.fillAmount > 0f;
+            }
+        }
 
         LevelRewardState state = PlayerLevelService.rewardState(viewLevel);
         bool hasReward = LevelTable.tryGetReward(viewLevel, out LevelTable.LevelReward reward);
