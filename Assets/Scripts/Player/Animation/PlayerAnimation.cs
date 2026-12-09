@@ -14,6 +14,13 @@ public class PlayerAnimation : NetworkBehaviour
     [SerializeField] private AnimationClip thumbsUpClip;
     [SerializeField] private AnimationClip pointingClip;
     [SerializeField] private AnimationClip thinkingClip;
+    [SerializeField] private AnimationClip laughClip;      //폭소하기
+    [SerializeField] private AnimationClip agreeClip;      //동의하기
+    [SerializeField] private AnimationClip followMeClip;   //따라와
+    [SerializeField] private AnimationClip pointRightClip; //오른쪽 지목
+    [SerializeField] private AnimationClip pointLeftClip;  //왼쪽 지목
+    [SerializeField] private AnimationClip disagreeClip;   //절레절레
+    [SerializeField] private AnimationClip helloClip;      //인사
 
     [Header("미션 상호작용 (14b)")]
     [SerializeField] private bool showMissionInFirstPerson = true; //버튼·밸브 동작을 본인 1인칭 팔에도 표시
@@ -86,13 +93,27 @@ public class PlayerAnimation : NetworkBehaviour
     private static readonly int IsThumbsUp = Animator.StringToHash("IsThumbsUp");
     internal static readonly int PointingState = Animator.StringToHash("GesturePointing");
     internal static readonly int ThinkingState = Animator.StringToHash("GestureThinking");
-    internal const int ThumbsUpGesture = 1, PointingGesture = 2, ThinkingGesture = 3;
+    internal const int ThumbsUpGesture = 1, PointingGesture = 2, ThinkingGesture = 3, LaughGesture = 4, AgreeGesture = 5,
+        FollowMeGesture = 6, PointRightGesture = 7, PointLeftGesture = 8, DisagreeGesture = 9, HelloGesture = 10;
+    private static readonly int[] gestureStates = //제스처 ID 순서대로 Base Layer 상태 (엄지척은 트리거라 0)
+    {
+        0, 0, PointingState, ThinkingState, Animator.StringToHash("GestureLaugh"), Animator.StringToHash("GestureAgree"),
+        Animator.StringToHash("GestureFollowMe"), Animator.StringToHash("GesturePointRight"),
+        Animator.StringToHash("GesturePointLeft"), Animator.StringToHash("GestureDisagree"), Animator.StringToHash("GestureHello")
+    };
 
     private AnimationClip gestureClip(int id) => id switch
     {
         ThumbsUpGesture => thumbsUpClip,
         PointingGesture => pointingClip,
         ThinkingGesture => thinkingClip,
+        LaughGesture => laughClip,
+        AgreeGesture => agreeClip,
+        FollowMeGesture => followMeClip,
+        PointRightGesture => pointRightClip,
+        PointLeftGesture => pointLeftClip,
+        DisagreeGesture => disagreeClip,
+        HelloGesture => helloClip,
         _ => null
     };
 
@@ -200,13 +221,13 @@ public class PlayerAnimation : NetworkBehaviour
             if (HasInputAuthority) firstPersonView?.showGesture(IsThumbsUp, true);
             return;
         }
-        int state = approvedGestureId == PointingGesture ? PointingState : ThinkingState;
-        if (gestureClip(approvedGestureId) == null || !animator.HasState(0, state)) return;
+        int state = approvedGestureId > 0 && approvedGestureId < gestureStates.Length ? gestureStates[approvedGestureId] : 0;
+        if (state == 0 || !animator.HasState(0, state)) return;
         animator.CrossFadeInFixedTime(state, 0.1f, 0, 0f);
         if (HasInputAuthority) firstPersonView?.showGesture(state, false);
     }
 
-    private static bool isGestureState(int state) => state == IsThumbsUp || state == PointingState || state == ThinkingState;
+    private static bool isGestureState(int state) => state != 0 && (state == IsThumbsUp || System.Array.IndexOf(gestureStates, state) >= 0);
 
     private void updateHold() //장착 상태는 기존 동기화 값을 사용하고 팔 모션만 로컬 표시
     {

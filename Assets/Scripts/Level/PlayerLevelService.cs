@@ -149,6 +149,13 @@ internal static class PlayerLevelService
         return data.claimedLevels.Contains(rewardLevel);
     }
 
+    /// <summary>제스처를 보유했는지. 레벨 보상 제스처는 수령한 뒤에만 true, 나머지는 기본 지급.</summary>
+    internal static bool isGestureUnlocked(int gestureId)
+    {
+        if (!LevelTable.tryGetGestureRewardLevel(gestureId, out int rewardLevel)) return true;
+        return data.claimedLevels.Contains(rewardLevel);
+    }
+
     internal static int consumePendingGain()
     {
         int value = pendingGain;

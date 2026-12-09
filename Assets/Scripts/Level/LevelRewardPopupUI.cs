@@ -131,6 +131,8 @@ public class LevelRewardPopupUI : MonoBehaviour
 
     private static Sprite findIcon(LevelTable.LevelReward reward) //꾸미기 카탈로그의 미리보기 이미지(없으면 스티커 원본)
     {
+        if (reward.gestureId != 0) // 제스처 보상은 엄지척만 아이콘이 있다
+            return reward.gestureId == PlayerAnimation.ThumbsUpGesture ? PlayerGestureWheelUIComponent.currentThumbsIcon : null;
         PlayerAppearanceSettingsComponent settings = PlayerAppearanceSettingsComponent.instance;
         PlayerCosmeticsCatalog catalog = settings != null ? settings.catalog : null;
         PlayerCosmeticsCatalog.Entry entry = catalog != null ? catalog.find(reward.slot, reward.itemId) : null;

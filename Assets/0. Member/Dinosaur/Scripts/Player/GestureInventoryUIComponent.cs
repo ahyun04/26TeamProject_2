@@ -18,6 +18,9 @@ public sealed class GestureInventoryUIComponent : MonoBehaviour
     private TMP_FontAsset font;
     private TMP_Text[] slotLabels;
     private Image[] itemFrames;
+    private int[] owned = new int[0]; //보유 목록에 표시 중인 제스처
+    private RectTransform collection; //보유 목록 칸
+    private Sprite thumbsIcon;
     private int[] draft;
     private int selectedGesture;
     private int dragGesture;
@@ -62,7 +65,8 @@ public sealed class GestureInventoryUIComponent : MonoBehaviour
         label(window, "WheelTitle", "장착 슬롯  ·  Z", 22,
             new Rect(504, 154, 552, 36), TextAlignmentOptions.MidlineLeft);
 
-        buildCollectionGrid(wheel.thumbsIcon);
+        thumbsIcon = wheel.thumbsIcon;
+        buildCollectionGrid();
 
         RectTransform ring = rect(window, "SlotWheel");
         position(ring, new Rect(611, 192, 348, 348));
@@ -100,11 +104,19 @@ public sealed class GestureInventoryUIComponent : MonoBehaviour
     private static readonly Color32 OccupiedCellColor = new Color32(30, 52, 74, 255);
     private static readonly Color32 SelectedCellColor = new Color32(41, 91, 131, 255);
 
-    private void buildCollectionGrid(Sprite thumbsIcon)
+    private void buildCollectionGrid() //레벨 보상으로 받은 제스처가 바로 보이도록 열 때마다 다시 만든다
     {
-        int[] owned = GestureLoadout.ownedGestures;
+        owned = GestureLoadout.ownedGestures;
         itemFrames = new Image[owned.Length];
-        RectTransform collection = rect(window, "GestureGrid");
+        int order = -1; //드래그 미리보기보다 뒤에 그리도록 원래 순서를 유지
+        if (collection != null)
+        {
+            order = collection.GetSiblingIndex();
+            collection.gameObject.SetActive(false);
+            Destroy(collection.gameObject);
+        }
+        collection = rect(window, "GestureGrid");
+        if (order >= 0) collection.SetSiblingIndex(order);
         position(collection, new Rect(68, 204, 376, 376));
 
         // Keep empty cells visible so the collection reads as a slot grid.
@@ -188,6 +200,7 @@ public sealed class GestureInventoryUIComponent : MonoBehaviour
     private void open()
     {
         draft = GestureLoadout.load(playWheel.slotCount);
+        buildCollectionGrid();
         previousCursor = Cursor.visible;
         previousLock = Cursor.lockState;
         panel.SetActive(true);
@@ -226,7 +239,7 @@ public sealed class GestureInventoryUIComponent : MonoBehaviour
         selectedGesture = id;
         for (int i = 0; i < itemFrames.Length; i++)
         {
-            bool selected = GestureLoadout.ownedGestures[i] == id;
+            bool selected = owned[i] == id;
             itemFrames[i].color = selected ? SelectedCellColor : OccupiedCellColor;
         }
         preview.setSelectedSlot(id == 0 ? -1 : System.Array.IndexOf(draft, id));

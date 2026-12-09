@@ -5,11 +5,16 @@ internal static class GestureLoadout
 {
     private const string SaveKey = "GestureLoadout.v1";
 
-    // These are the gestures already available in the team build. Level rewards are not granted here.
-    internal static readonly int[] ownedGestures =
+    // 게임에 있는 제스처 전체 (시트 '제스처데이터' 순서). 레벨 보상 제스처는 보상을 받은 뒤에만 보유 목록에 들어간다
+    private static readonly int[] allGestures =
     {
-        PlayerAnimation.ThumbsUpGesture, PlayerAnimation.PointingGesture, PlayerAnimation.ThinkingGesture
+        PlayerAnimation.PointingGesture, PlayerAnimation.ThinkingGesture, PlayerAnimation.DisagreeGesture,
+        PlayerAnimation.LaughGesture, PlayerAnimation.AgreeGesture, PlayerAnimation.ThumbsUpGesture,
+        PlayerAnimation.FollowMeGesture, PlayerAnimation.PointRightGesture, PlayerAnimation.PointLeftGesture,
+        PlayerAnimation.HelloGesture
     };
+
+    internal static int[] ownedGestures => Array.FindAll(allGestures, PlayerLevelService.isGestureUnlocked);
 
     internal static int[] load(int count)
     {
@@ -20,18 +25,17 @@ internal static class GestureLoadout
     internal static int[] decode(int count, string saved)
     {
         int[] slots = new int[count];
-        if (saved == null)
+        int[] owned = ownedGestures;
+        if (saved == null) // 처음에는 보유한 제스처를 앞 칸부터 등록
         {
-            if (count > 0) slots[0] = PlayerAnimation.ThumbsUpGesture;
-            if (count > 1) slots[1] = PlayerAnimation.PointingGesture;
-            if (count > 2) slots[count - 1] = PlayerAnimation.ThinkingGesture;
+            for (int i = 0; i < Math.Min(count, owned.Length); i++) slots[i] = owned[i];
             return slots;
         }
 
         string[] entries = saved.Split(',');
         for (int i = 0; i < Math.Min(count, entries.Length); i++)
         {
-            if (int.TryParse(entries[i], out int id) && Array.IndexOf(ownedGestures, id) >= 0 &&
+            if (int.TryParse(entries[i], out int id) && Array.IndexOf(owned, id) >= 0 &&
                 Array.IndexOf(slots, id) < 0) slots[i] = id;
         }
         return slots;
@@ -59,8 +63,15 @@ internal static class GestureLoadout
     internal static string name(int id) => id switch
     {
         PlayerAnimation.ThumbsUpGesture => "엄지척",
-        PlayerAnimation.PointingGesture => "가리키기",
+        PlayerAnimation.PointingGesture => "지목하기",
         PlayerAnimation.ThinkingGesture => "생각하기",
+        PlayerAnimation.LaughGesture => "폭소하기",
+        PlayerAnimation.AgreeGesture => "동의하기",
+        PlayerAnimation.FollowMeGesture => "따라와",
+        PlayerAnimation.PointRightGesture => "오른쪽 지목",
+        PlayerAnimation.PointLeftGesture => "왼쪽 지목",
+        PlayerAnimation.DisagreeGesture => "절레절레",
+        PlayerAnimation.HelloGesture => "인사",
         _ => "미등록"
     };
 }

@@ -22,6 +22,7 @@ public class PlayerGestureWheelUIComponent : MonoBehaviour
     private TMP_Text[] slotLabels;
     internal int slotCount => wheel.count;
     internal Sprite thumbsIcon => gestureIcon.sprite;
+    internal static Sprite currentThumbsIcon => instance != null ? instance.thumbsIcon : null; //레벨 보상 창의 엄지척 아이콘
 
     private float nextOpenTime; //승인 상태가 복제되기 전 재열기 방지
 
