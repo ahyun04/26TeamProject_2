@@ -116,6 +116,14 @@ public class GameSettingsUIComponent : MonoBehaviour
         refreshTab();
     }
 
+    internal GestureInventoryUIComponent createGestureInventory(PlayerGestureWheelUIComponent wheel)
+    {
+        GestureInventoryUIComponent inventory = gameObject.AddComponent<GestureInventoryUIComponent>();
+        inventory.initialize(panel.transform.parent, panel.GetComponent<Image>(), settingsWindow.GetComponent<Image>(),
+            applyButton, cancelButton, masterValueText.font, wheel);
+        return inventory;
+    }
+
     internal void initialize(GameAudio gameAudio) //기능 진입점과 저장된 음량 연결
     {
         owner = gameAudio;
@@ -177,7 +185,7 @@ public class GameSettingsUIComponent : MonoBehaviour
             return;
         }
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
-        if (PlayerGestureWheelUIComponent.escapeConsumedThisFrame) return;
+        if (PlayerGestureWheelUIComponent.escapeConsumedThisFrame || GameAudio.gestureInventoryConsumedEscape) return;
         if (TrustNoOne.Minimap.MinimapController.IsFullMapOpen || TrustNoOne.Minimap.MinimapController.EscapeConsumedThisFrame) return; //지도가 ESC 를 먼저 사용
         if (RoomListUI.IsOpen) return; //빠른 입장 방 목록이 ESC 를 먼저 사용
         if (LevelRewardPopupUI.IsOpen) return; //레벨 보상 팝업이 ESC 를 먼저 사용
