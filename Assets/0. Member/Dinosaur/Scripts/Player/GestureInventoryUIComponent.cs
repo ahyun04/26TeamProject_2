@@ -62,30 +62,7 @@ public sealed class GestureInventoryUIComponent : MonoBehaviour
         label(window, "WheelTitle", "장착 슬롯  ·  Z", 22,
             new Rect(504, 154, 552, 36), TextAlignmentOptions.MidlineLeft);
 
-        itemFrames = new Image[GestureLoadout.ownedGestures.Length];
-        int index = 0;
-        foreach (int id in GestureLoadout.ownedGestures)
-        {
-            int gesture = id;
-            Button item = button(window, "Gesture " + id, GestureLoadout.name(id),
-                new Rect(68 + index % 2 * 184, 204 + index / 2 * 82, 176, 70), normalButton);
-            itemFrames[index] = item.image;
-            if (id == PlayerAnimation.ThumbsUpGesture && wheel.thumbsIcon != null)
-            {
-                RectTransform icon = rect(item.transform, "Icon");
-                position(icon, new Rect(12, 19, 32, 32));
-                Image graphic = icon.gameObject.AddComponent<Image>();
-                graphic.sprite = wheel.thumbsIcon;
-                graphic.preserveAspect = true;
-                graphic.raycastTarget = false;
-                item.GetComponentInChildren<TMP_Text>().rectTransform.anchoredPosition = new Vector2(16, 0);
-            }
-            item.onClick.AddListener(() => select(gesture));
-            hook(item.gameObject, EventTriggerType.BeginDrag, data => beginDrag(gesture, (PointerEventData)data));
-            hook(item.gameObject, EventTriggerType.Drag, data => moveDrag((PointerEventData)data));
-            hook(item.gameObject, EventTriggerType.EndDrag, _ => endDrag());
-            index++;
-        }
+        buildCollectionGrid(wheel.thumbsIcon);
 
         RectTransform ring = rect(window, "SlotWheel");
         position(ring, new Rect(611, 192, 348, 348));
@@ -116,6 +93,62 @@ public sealed class GestureInventoryUIComponent : MonoBehaviour
         dragLabel.rectTransform.anchorMin = dragLabel.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         dragLabel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         dragLabel.gameObject.SetActive(false);
+    }
+
+    private const int CollectionColumns = 4;
+    private const int CollectionMinCells = 16;
+    private static readonly Color32 OccupiedCellColor = new Color32(30, 52, 74, 255);
+    private static readonly Color32 SelectedCellColor = new Color32(41, 91, 131, 255);
+
+    private void buildCollectionGrid(Sprite thumbsIcon)
+    {
+        int[] owned = GestureLoadout.ownedGestures;
+        itemFrames = new Image[owned.Length];
+        RectTransform collection = rect(window, "GestureGrid");
+        position(collection, new Rect(68, 204, 376, 376));
+
+        // Keep empty cells visible so the collection reads as a slot grid.
+        int cellCount = Mathf.Max(CollectionMinCells, Mathf.CeilToInt(owned.Length / (float)CollectionColumns) * CollectionColumns);
+        float cellSize = Mathf.Min(86f, 368f / (cellCount / CollectionColumns) - 6f);
+        float step = cellSize + 8f;
+        for (int i = 0; i < cellCount; i++)
+        {
+            int gesture = i < owned.Length ? owned[i] : 0;
+            RectTransform cell = rect(collection, gesture != 0 ? "Gesture " + gesture : "Empty " + i);
+            position(cell, new Rect(i % CollectionColumns * step, i / CollectionColumns * step, cellSize, cellSize));
+            Image background = cell.gameObject.AddComponent<Image>();
+            background.color = gesture != 0 ? OccupiedCellColor : new Color32(16, 27, 40, 242);
+            background.raycastTarget = gesture != 0;
+
+            Outline border = cell.gameObject.AddComponent<Outline>();
+            border.useGraphicAlpha = false;
+            border.effectColor = gesture != 0 ? new Color32(91, 129, 166, 235) : new Color32(71, 95, 117, 220);
+            border.effectDistance = new Vector2(1f, 1f);
+            if (gesture == 0) continue;
+
+            itemFrames[i] = background;
+            Button item = cell.gameObject.AddComponent<Button>();
+            item.targetGraphic = background;
+
+            bool hasIcon = gesture == PlayerAnimation.ThumbsUpGesture && thumbsIcon != null;
+            if (hasIcon)
+            {
+                RectTransform icon = rect(cell, "Icon");
+                position(icon, new Rect(cellSize * 0.29f, cellSize * 0.14f, cellSize * 0.42f, cellSize * 0.42f));
+                Image graphic = icon.gameObject.AddComponent<Image>();
+                graphic.sprite = thumbsIcon;
+                graphic.preserveAspect = true;
+                graphic.raycastTarget = false;
+            }
+            label(cell, "Text", GestureLoadout.name(gesture), 16,
+                new Rect(2, hasIcon ? cellSize * 0.62f : 0, cellSize - 4, hasIcon ? cellSize * 0.30f : cellSize),
+                TextAlignmentOptions.Center);
+
+            item.onClick.AddListener(() => select(gesture));
+            hook(item.gameObject, EventTriggerType.BeginDrag, data => beginDrag(gesture, (PointerEventData)data));
+            hook(item.gameObject, EventTriggerType.Drag, data => moveDrag((PointerEventData)data));
+            hook(item.gameObject, EventTriggerType.EndDrag, _ => endDrag());
+        }
     }
 
     private void Update()
@@ -194,7 +227,7 @@ public sealed class GestureInventoryUIComponent : MonoBehaviour
         for (int i = 0; i < itemFrames.Length; i++)
         {
             bool selected = GestureLoadout.ownedGestures[i] == id;
-            itemFrames[i].color = selected ? new Color32(148, 199, 230, 255) : normalButton.color;
+            itemFrames[i].color = selected ? SelectedCellColor : OccupiedCellColor;
         }
         preview.setSelectedSlot(id == 0 ? -1 : System.Array.IndexOf(draft, id));
     }
