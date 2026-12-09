@@ -18,6 +18,11 @@ public class PlayerGestureWheelUIComponent : MonoBehaviour
     private PlayerAnimation player; //현재 요청을 보낼 로컬 플레이어
     private bool isOpen; //선택 화면 표시 여부
     private int hoveredSlot = -1; //마우스가 가리키는 원형 구역
+    private int[] equipped;
+    private TMP_Text[] slotLabels;
+    internal int slotCount => wheel.count;
+    internal Sprite thumbsIcon => gestureIcon.sprite;
+
     private float nextOpenTime; //승인 상태가 복제되기 전 재열기 방지
 
     internal static bool blocksPlayerInput => (instance != null && instance.isOpen) || consumedFrame == Time.frameCount; //UI 클릭과 게임 입력 분리
@@ -53,8 +58,10 @@ public class PlayerGestureWheelUIComponent : MonoBehaviour
         wheel.setSelectedSlot(-1);
         selectionName.text = "제스처";
         selectionHint.text = "마우스로 선택";
-        gestureIcon.color = Color.white;
+        gestureIcon.enabled = false;
+        equipped = GestureLoadout.load(slotCount);
         panel.SetActive(true);
+        refreshSlotLabels();
         consumedFrame = Time.frameCount;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -92,13 +99,41 @@ public class PlayerGestureWheelUIComponent : MonoBehaviour
         target.requestGesture(gesture);
     }
 
-    private static int gestureForSlot(int slot) => slot switch
+    private int gestureForSlot(int slot) =>
+        equipped != null && slot >= 0 && slot < equipped.Length ? equipped[slot] : 0;
+
+    private void refreshSlotLabels()
     {
-        0 => PlayerAnimation.ThumbsUpGesture,
-        1 => PlayerAnimation.PointingGesture,
-        7 => PlayerAnimation.ThinkingGesture,
-        _ => 0
-    };
+        Rect area = wheel.rectTransform.rect;
+        if (slotLabels == null)
+        {
+            slotLabels = new TMP_Text[slotCount];
+            foreach (TMP_Text existing in wheel.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (existing != selectionName && existing != selectionHint) existing.gameObject.SetActive(false);
+            }
+            for (int i = 0; i < slotCount; i++)
+            {
+                GameObject slot = new GameObject("Equipped Gesture " + (i + 1), typeof(RectTransform));
+                slot.layer = wheel.gameObject.layer;
+                slot.transform.SetParent(wheel.transform, false);
+                TextMeshProUGUI label = slot.AddComponent<TextMeshProUGUI>();
+                label.font = selectionName.font;
+                label.fontSize = 18;
+                label.alignment = TextAlignmentOptions.Center;
+                label.raycastTarget = false;
+                label.rectTransform.sizeDelta = new Vector2(115f, 40f);
+                slotLabels[i] = label;
+            }
+        }
+        wheel.setEquipment(equipped);
+        float radius = Mathf.Min(area.width, area.height) * 0.36f;
+        for (int i = 0; i < slotLabels.Length; i++)
+        {
+            slotLabels[i].rectTransform.anchoredPosition = area.center + wheel.slotOffset(i, radius);
+            slotLabels[i].text = equipped[i] == 0 ? "" : GestureLoadout.name(equipped[i]);
+        }
+    }
 
     private void updateHover(Vector2 point) //등록된 구역만 실행 가능
     {
@@ -107,15 +142,10 @@ public class PlayerGestureWheelUIComponent : MonoBehaviour
         hoveredSlot = slot;
         int gesture = gestureForSlot(slot);
         wheel.setSelectedSlot(gesture != 0 ? slot : -1);
-        selectionName.text = gesture switch
-        {
-            PlayerAnimation.ThumbsUpGesture => "엄지척",
-            PlayerAnimation.PointingGesture => "가리키기",
-            PlayerAnimation.ThinkingGesture => "생각하기",
-            _ => slot >= 0 ? "미등록" : "제스처"
-        };
+        selectionName.text = slot < 0 ? "제스처" : GestureLoadout.name(gesture);
         selectionHint.text = gesture != 0 ? "좌클릭으로 실행" : "마우스로 선택";
-        gestureIcon.color = slot == 0 ? Color.white : new Color(0.7f, 0.78f, 0.85f);
+        // The original thumbs-up icon lives on slot one; the equipped label follows the new slot.
+        gestureIcon.enabled = false;
     }
 
     internal void close() //모션을 실행하지 않고 메뉴 닫기와 커서 복원

@@ -9,6 +9,27 @@ public class GestureWheelGraphicComponent : MaskableGraphic
     [SerializeField] private Color selectedColor = new Color(0.1f, 0.6f, 0.92f, 0.95f); //선택 가능한 구역의 호버 색상
     [SerializeField] private Color emptyColor = new Color(0.04f, 0.07f, 0.1f, 0.8f); //미등록 구역의 배경
 
+    internal int count => slotCount;
+
+    internal void setSlotCount(int count)
+    {
+        slotCount = Mathf.Clamp(count, 2, 12);
+        SetVerticesDirty();
+    }
+
+    internal Vector2 slotOffset(int slot, float radius)
+    {
+        return directionAt(slot * 2f * Mathf.PI / slotCount) * radius;
+    }
+
+    private int[] equipment;
+
+    internal void setEquipment(int[] slots)
+    {
+        equipment = slots;
+        SetVerticesDirty();
+    }
+
     private int selectedSlot = -1; //현재 강조하는 등록 구역
 
     internal void setSelectedSlot(int slot) //선택이 바뀔 때만 원형 UI 다시 그리기
@@ -42,7 +63,8 @@ public class GestureWheelGraphicComponent : MaskableGraphic
         for (int slot = 0; slot < slotCount; slot++)
         {
             bool selected = slot == selectedSlot;
-            Color32 fill = selected ? selectedColor : slot == 0 ? color : emptyColor;
+            bool equipped = equipment != null && slot < equipment.Length && equipment[slot] != 0;
+            Color32 fill = selected ? selectedColor : equipped ? color : emptyColor;
             Color32 edge = selected
                 ? new Color32(129, 215, 255, 255)
                 : new Color32(102, 129, 153, 220);
